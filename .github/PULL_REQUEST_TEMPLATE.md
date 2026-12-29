@@ -1,14 +1,10 @@
-## What and why
+## What changed, and why
 
 <!-- One or two sentences. Link the issue or the work item. -->
 
-## What I ran
+## How it was tested
 
-<!-- The commands and what they printed. "Should work" is not evidence. -->
-
-## Not checked
-
-<!-- Say what you did not test. "Nothing" is a fine answer if it is true. -->
+<!-- The commands and what they printed. Name anything that was not tested. -->
 
 ## Risk and how to undo it
 
