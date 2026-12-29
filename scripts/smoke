@@ -63,11 +63,13 @@ demo=$!
 REALLY_PAID_IMAGE=$IMAGE scripts/smoke-install &
 install=$!
 failed=
-for front in own caddy; do
-  REALLY_PAID_IMAGE=$IMAGE scripts/smoke-https $front || failed=yes
-done
 wait "$deploy" || failed=yes
 wait "$update" || failed=yes
 wait "$demo" || failed=yes
 wait "$install" || failed=yes
+# After the others, not beside them. On Linux each copy that starts or stops changes the machine's network,
+# and Chrome then drops what it is loading (ERR_NETWORK_CHANGED).
+for front in own caddy; do
+  REALLY_PAID_IMAGE=$IMAGE scripts/smoke-https $front || failed=yes
+done
 [ -z "$failed" ]
