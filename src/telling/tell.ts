@@ -42,9 +42,7 @@ async function toPhone({ words, address }: Open, master: () => string, wires: Wi
   const { operation, query } = pushTo(phone);
   const site = appUrl();
   // Whom the carrier can ask when something is wrong. It takes only an https address.
-  const contact = site.startsWith("https:")
-    ? site
-    : "https://github.com/ikechukwuifeanyi/really-paid";
+  const contact = site.startsWith("https:") ? site : "https://github.com/reallypaid/really-paid";
   const { status } = await wires.client([operation])("push", {
     query,
     headers: {

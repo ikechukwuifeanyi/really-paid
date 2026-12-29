@@ -49,4 +49,4 @@ Really Paid is being built towards one complete 1.0 release. Improvements and fi
 - Instagram orders
 - One-click deployment
 
-Missing something? [Open an issue](https://github.com/ikechukwuifeanyi/really-paid/issues).
+Missing something? [Open an issue](https://github.com/reallypaid/really-paid/issues).

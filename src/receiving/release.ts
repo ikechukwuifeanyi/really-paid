@@ -11,7 +11,7 @@ type Pool = Desk["pool"];
 const NEWEST: Operation = {
   name: "newest",
   method: "GET",
-  url: "https://api.github.com/repos/ikechukwuifeanyi/really-paid/releases/latest",
+  url: "https://api.github.com/repos/reallypaid/really-paid/releases/latest",
   effect: "read",
 };
 const DAY = 86_400_000;
