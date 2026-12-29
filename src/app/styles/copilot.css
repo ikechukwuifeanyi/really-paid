@@ -1,0 +1,372 @@
+/* The co-pilot, and the window it shares with the screens. */
+.stage:has(.app) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.stage.left {
+  flex-direction: row-reverse;
+}
+.copilot {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--ink);
+  animation: enter var(--calm) var(--out);
+}
+/* Up from the foot of a phone. On a wide screen, from the side it stands at. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 1.5rem));
+  }
+}
+@media (min-width: 48rem) {
+  .copilot {
+    --from-x: 1.25rem;
+    --from-y: 0;
+  }
+  .stage.left > .copilot {
+    --from-x: -1.25rem;
+  }
+}
+.copilot[hidden],
+.stage:not(:has(.app)) > .copilot {
+  display: none;
+}
+.copilot > header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.1rem;
+  min-height: 4rem;
+  padding: 0 0.6rem 0 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.copilot h2 {
+  margin-right: auto;
+  font-size: 1.1rem;
+}
+.copilot button.bare.square {
+  width: 2.4rem;
+  min-height: 2.4rem;
+  color: var(--soft);
+}
+.copilot button[aria-pressed="true"].bare {
+  color: var(--link);
+  background: var(--chosen);
+}
+.docking,
+.copilot .grip {
+  display: none;
+}
+.talk {
+  flex: 1;
+  min-height: 0;
+  padding: 1.1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.talk > * {
+  scroll-margin-block: 1rem;
+}
+.hello .drawing {
+  width: 8.5rem;
+  margin: 0.25rem 0 1rem;
+}
+.hello p + p {
+  margin-top: 0.4rem;
+  color: var(--soft);
+}
+.hello .big {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.turn {
+  display: grid;
+  gap: 0.75rem;
+  animation: arrive var(--calm) var(--out);
+}
+.turn + .turn {
+  margin-top: 1.5rem;
+}
+.asked {
+  justify-self: end;
+  max-width: 88%;
+  padding: 0.5rem 0.85rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  background: var(--chosen);
+  border-radius: var(--round) var(--round) 0.2rem var(--round);
+}
+.told {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.told > ul {
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.told li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  padding: 0.65rem 0.8rem;
+}
+.told li + li {
+  border-top: 1px solid var(--line);
+}
+.told li a {
+  flex: 1 1 6.5rem;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.told li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--small);
+}
+.told li a:focus-visible {
+  outline: none;
+}
+.told li a:focus-visible::after {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+.told small {
+  display: block;
+  color: var(--soft);
+}
+.told .worth {
+  margin-left: auto;
+  text-align: right;
+}
+.told .worth .confirmed {
+  color: var(--confirmed);
+}
+.told .worth .reported {
+  color: var(--reported);
+}
+.told .worth .claimed {
+  color: var(--claimed);
+}
+.told .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  font-weight: 600;
+}
+.told .by {
+  font-size: 0.85rem;
+}
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.thinking span {
+  animation: wait 1.4s ease-in-out infinite alternate;
+}
+@keyframes wait {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking span {
+    animation: none;
+  }
+}
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.offers button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-align: left;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 1.2rem;
+}
+.offers svg {
+  display: none;
+}
+/* Before the first question they are what to start with, so they are a list and not an afterthought. */
+.offers.first {
+  display: block;
+  margin-top: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  overflow: hidden;
+}
+.first li + li {
+  border-top: 1px solid var(--line);
+}
+.first button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 1rem;
+  border: 0;
+  border-radius: 0;
+}
+.first button:focus-visible {
+  outline-offset: -3px;
+}
+.first svg {
+  display: block;
+  flex: none;
+  color: var(--link);
+}
+/* One box: the words, and a round button in its corner that wakes up when there is something to send. */
+.composer {
+  position: relative;
+  flex: none;
+  margin: 0 0.9rem;
+  background: var(--canvas);
+  border: 1px solid var(--edge);
+  border-radius: 1.5rem;
+  transition: border-color var(--quick);
+}
+.composer:focus-within {
+  border-color: var(--link);
+  outline: 1px solid var(--link);
+  outline-offset: 0;
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  max-height: 9rem;
+  margin: 0;
+  padding: 0.7rem 3.25rem 0.7rem 1.1rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.composer button {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  min-height: 2.2rem;
+  padding: 0;
+  color: var(--on-act);
+  background: var(--act);
+  border: 0;
+  border-radius: 50%;
+}
+.composer button:disabled {
+  color: var(--soft);
+  background: var(--well);
+  opacity: 1;
+  cursor: default;
+}
+.small-print {
+  flex: none;
+  padding: 0.55rem 1.1rem max(0.8rem, env(safe-area-inset-bottom));
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--soft);
+}
+@media (max-width: 29.99rem) {
+  /* Only the sign fits, and its word is still there for those who hear it. */
+  #ask span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (hover: hover) {
+  .offers button:hover {
+    background: var(--chosen);
+  }
+  .told li:hover {
+    background: var(--well);
+  }
+}
+
+/* Room for both: it stands beside the screen, floats over it, or can be moved from one to the other. */
+@media (min-width: 48rem) {
+  .docking {
+    display: flex;
+  }
+  .copilot .grip {
+    display: inline-flex;
+    cursor: grab;
+    touch-action: none;
+  }
+  .grip:active {
+    cursor: grabbing;
+  }
+  .copilot {
+    inset: 0 0 0 auto;
+    width: 22rem;
+    box-shadow: var(--float);
+  }
+  .left > .copilot {
+    inset: 0 auto 0 0;
+  }
+  .float > .copilot {
+    inset: var(--y, 6rem) auto auto var(--x, 50%);
+    width: 23rem;
+    height: min(38rem, calc(100dvh - 2rem));
+    border-radius: var(--rounder);
+    overflow: hidden;
+  }
+}
+@media (min-width: 80rem) {
+  .right > .copilot,
+  .left > .copilot {
+    position: static;
+    flex: none;
+    width: clamp(20rem, 26vw, 25rem);
+    box-shadow: none;
+    border-left: 1px solid var(--line);
+  }
+  .left > .copilot {
+    border-left: 0;
+    border-right: 1px solid var(--line);
+  }
+}
+@media (min-width: 80rem) and (max-width: 87.99rem) {
+  .right > .copilot,
+  .left > .copilot {
+    width: 20rem;
+  }
+}

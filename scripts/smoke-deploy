@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Start a real copy with deploy/start, as an owner would, then restart it in the wrong order.
+# scripts/smoke runs this. It uses a folder, a name and a port of its own.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export REALLY_PAID_IMAGE=${REALLY_PAID_IMAGE:-really-paid:smoke}
+export COMPOSE_PROJECT_NAME=really-paid-deploy-test
+export PORT=${DEPLOY_PORT:-3398}
+export BACKUP_SECONDS=1
+folder=$(mktemp -d)
+cp deploy/{common,compose.yaml,first-start.sh,keep-backups.sh,start} "$folder"
+copy=(docker compose --project-directory "$folder")
+clean() {
+  # Compose needs the settings to read the template, also when a test took them away.
+  [ -e "$folder/.env" ] || cp "$folder/kept" "$folder/.env" 2>/dev/null || true
+  "${copy[@]}" down --volumes --timeout 1 >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap clean EXIT
+fail() {
+  echo "deploy: $1"
+  "${copy[@]}" logs --tail 20 2>&1 || true
+  exit 1
+}
+# What an earlier run that was cut off left behind.
+docker rm --force "$COMPOSE_PROJECT_NAME"-{app,backups,prepare,postgres}-1 >/dev/null 2>&1 || true
+docker volume rm "${COMPOSE_PROJECT_NAME}_data" >/dev/null 2>&1 || true
+
+address=http://localhost:$PORT
+"$folder/start" >"$folder/said" || fail "it did not start"
+grep -q "Really Paid is ready: $address" "$folder/said" || fail "it did not say where it is"
+curl --silent --fail --location "$address/" | grep -q "Set up Really Paid" || fail "no set-up page"
+
+sql() { "${copy[@]}" exec -T postgres psql -qtAX -U postgres -d really_paid -c "$1"; }
+environment=$(docker inspect --format '{{json .Config.Env}}' "$COMPOSE_PROJECT_NAME-app-1")
+grep -q "rp_owner" <<<"$environment" && fail "the app holds the owner's login"
+[ "$(sql "SELECT rolsuper OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname = 'rp_app'")" = f ] ||
+  fail "the app's login has extra rights"
+"${copy[@]}" exec -T app node -e \
+  "fetch('https://example.com', { signal: AbortSignal.timeout(8000) }).then(() => {}, () => process.exit(1))" ||
+  fail "the app can't reach providers"
+
+# A backup that the app asks for is made, by a program that the app can't reach. Then the night's, and the oldest go.
+within() { # <what must be true> <what to say if it never is>
+  for _ in {1..40}; do
+    [ "$(sql "SELECT ($1)")" = t ] && return
+    sleep 0.5
+  done
+  fail "$2"
+}
+saved=$folder/backups
+sql "SET ROLE rp_app; INSERT INTO backup (asked_by) VALUES ('person:made-up')" >/dev/null
+within "SELECT file IS NOT NULL FROM backup" "a backup that was asked for was not made"
+asked=$(sql "SELECT file FROM backup")
+"${copy[@]}" exec -T postgres pg_restore --list <"$saved/$asked" | grep -q "TABLE DATA public customer_order" ||
+  fail "the backup does not hold the orders"
+[ "$(wc -c <"$saved/$asked" | tr -d ' ')" = "$(sql "SELECT bytes FROM backup")" ] || fail "its size is wrong"
+[ -O "$saved/$asked" ] || fail "the backup belongs to someone else"
+[ -z "$(find "$saved" -type f \( -perm -040 -o -perm -004 \))" ] || fail "others can read the backup"
+[ "$(sql "SELECT count(*) FROM backup")" = 1 ] || fail "a new copy made a nightly backup at once"
+touch "$saved"/2020-01-0{1,2,3}_010000-night.dump "$saved/2020-01-01_010000.dump"
+sql "INSERT INTO backup_plan (every_night, keep, made_by) VALUES (true, 2, 'person:made-up');
+  UPDATE migration SET applied_at = now() - interval '3 days'" >/dev/null
+within "SELECT count(*) = 1 FROM backup WHERE asked_by = 'program:night' AND file IS NOT NULL" "no nightly backup was made"
+for _ in {1..20}; do [ "$(ls "$saved" | wc -l)" -eq 4 ] && break || sleep 0.3; done
+[ "$(ls "$saved"/*-night.dump | wc -l)" -eq 2 ] || fail "it did not keep the newest two nightly backups"
+[ -e "$saved/2020-01-03_010000-night.dump" ] && [ -e "$saved/2020-01-01_010000.dump" ] && [ -e "$saved/$asked" ] ||
+  fail "it deleted a backup that it should keep"
+within "SELECT count(*) = 2 AND (SELECT free_bytes > 0 FROM backup_keeper) FROM backup" "it made the same night's backup twice"
+
+# Something to lose. Then the power fails, and the app comes back before its database.
+sql "INSERT INTO connection (connector, label) VALUES ('statement', 'Made-up account')"
+docker kill "$COMPOSE_PROJECT_NAME-app-1" "$COMPOSE_PROJECT_NAME-postgres-1" >/dev/null
+docker start "$COMPOSE_PROJECT_NAME-app-1" >/dev/null
+sleep 4
+curl --silent --fail --max-time 5 "$address/readyz" >/dev/null && fail "it says ready without a database"
+docker start "$COMPOSE_PROJECT_NAME-postgres-1" >/dev/null
+curl --silent --fail --retry 40 --retry-delay 1 --retry-all-errors "$address/readyz" >/dev/null ||
+  fail "it did not come back by itself"
+[ "$(sql "SELECT label FROM connection")" = "Made-up account" ] || fail "data was lost"
+
+# Starting again is safe. Without its settings, the data is left alone.
+cp "$folder/.env" "$folder/kept"
+"$folder/start" >/dev/null || fail "it did not start a second time"
+cmp -s "$folder/.env" "$folder/kept" || fail "starting again changed the settings"
+rm "$folder/.env"
+"$folder/start" >/dev/null 2>&1 && fail "it made new settings for old data"
+echo "deploy: a copy starts with one command, and comes back after a power cut with its data. Its backups are made"

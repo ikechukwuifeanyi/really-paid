@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Move this copy to the version in this folder. Get the new version first, for example with git pull.
+# It saves a backup before it starts, and goes back by itself if the new version doesn't work.
+source "$(dirname "$0")/common"
+need_copy
+
+./backup
+running=$(docker compose ps --quiet app)
+[ -n "$running" ] || stop "The app isn't running. Start it with deploy/start first."
+old=$(docker inspect --format '{{.Image}}' "$running")
+echo "Building the new version. This copy keeps working."
+docker compose build --quiet app || stop "The new version could not be built. This copy still runs the old one."
+if [ "$(docker image inspect --format '{{.Id}}' "$image")" = "$old" ]; then
+  # The last update may have been cut short while the app was starting.
+  bring_up || stop "This copy has the version in this folder, but it doesn't start. To undo it: deploy/go-back"
+  echo "This copy already runs the version in this folder."
+  exit 0
+fi
+docker tag "$old" "$before"
+echo "Starting the new version."
+if bring_up; then
+  echo "Updated. To undo it: deploy/go-back"
+  exit 0
+fi
+docker compose logs --no-log-prefix --tail 20 prepare app >&2 || true
+echo "The new version did not start, so the old one is put back." >&2
+./go-back
+stop "Not updated. What the new version said is above."

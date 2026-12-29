@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Update a real copy, undo it, survive two bad updates, and restore a backup.
+# scripts/smoke runs this. The "new versions" are the real image with one thing added.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+FROM=${REALLY_PAID_IMAGE:-really-paid:smoke}
+export REALLY_PAID_IMAGE=really-paid:update-test
+export COMPOSE_PROJECT_NAME=really-paid-update-test
+export PORT=${UPDATE_PORT:-3396}
+folder=$(mktemp -d)
+cp -R deploy "$folder/deploy"
+rm -rf "$folder/deploy/.env" "$folder/deploy/backups" # a copy that runs from this folder has its own
+copy=(docker compose --project-directory "$folder/deploy")
+clean() {
+  "${copy[@]}" down --volumes --timeout 1 >/dev/null 2>&1 || true
+  docker image rm "$REALLY_PAID_IMAGE" "$REALLY_PAID_IMAGE-before" >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap clean EXIT
+fail() {
+  echo "update: $1"
+  tail -30 "$folder/said" 2>/dev/null || true
+  exit 1
+}
+docker rm --force "$COMPOSE_PROJECT_NAME"-{app,backups,prepare,postgres}-1 >/dev/null 2>&1 || true
+docker volume rm "${COMPOSE_PROJECT_NAME}_data" >/dev/null 2>&1 || true
+docker image rm "$REALLY_PAID_IMAGE" "$REALLY_PAID_IMAGE-before" >/dev/null 2>&1 || true
+
+# A version is the real image, some made-up database changes, and perhaps another way to start.
+version() {
+  printf 'FROM %s\n' "$FROM" >"$folder/Dockerfile"
+  printf 'LABEL version=%s\n' "$1" >>"$folder/Dockerfile"
+  shift
+  printf '%s\n' "$@" >>"$folder/Dockerfile"
+}
+next=$(printf '%04d' $(($(ls migrations | wc -l) + 1)))
+after=$(printf '%04d' $((10#$next + 1)))
+echo "CREATE TABLE made_up (words text); INSERT INTO made_up VALUES ('newer');" >"$folder/new.sql"
+echo "CREATE TABLE half_done (x int); SELECT 1/0;" >"$folder/broken.sql"
+NEW="COPY --chown=node new.sql /app/migrations/${next}_made_up.sql"
+
+run() { "$folder/deploy/$1" "${@:2}" >"$folder/said" 2>&1; }
+sql() { "${copy[@]}" exec -T postgres psql -qtAX -U postgres -d really_paid -c "$1"; }
+version_now() { docker inspect --format '{{.Config.Labels.version}}' "$COMPOSE_PROJECT_NAME-app-1"; }
+works() {
+  curl --silent --fail --max-time 5 "http://localhost:$PORT/readyz" >/dev/null || fail "$1: it isn't ready"
+  [ "$(version_now)" = "$2" ] || fail "$1: version $(version_now) runs, not $2"
+  [ "$(sql "SELECT string_agg(label, ',' ORDER BY id) FROM connection")" = "$3" ] || fail "$1: the data is not what it was"
+}
+
+version 1
+run start || fail "it did not start"
+sql "INSERT INTO connection (connector, label) VALUES ('statement', 'before')"
+
+version 2 "$NEW"
+run update || fail "it did not update"
+works "after the update" 2 before
+[ "$(sql "SELECT words FROM made_up")" = newer ] || fail "the database was not updated"
+backup=$(cd "$folder/deploy" && ls backups/*.dump)
+[ -z "$(find "$folder/deploy/backups" -type f -perm +077 2>/dev/null || find "$folder/deploy/backups" -type f -perm /077)" ] ||
+  fail "others can read the backup"
+sql "INSERT INTO connection (connector, label) VALUES ('statement', 'after')"
+
+run go-back || fail "it did not go back"
+works "after going back" 1 before,after
+[ "$(sql "SELECT words FROM made_up")" = newer ] || fail "going back changed the database"
+run start || fail "the earlier version can't be started again"
+run go-back && fail "it went back twice"
+
+version 3 "$NEW" "COPY --chown=node broken.sql /app/migrations/${after}_broken.sql"
+run update && fail "an update whose database change fails was called good"
+grep -q "Not updated" "$folder/said" || fail "it did not say that nothing was updated"
+works "after a failed database change" 1 before,after
+[ "$(sql "SELECT to_regclass('half_done') IS NULL")" = t ] || fail "half a database change was left"
+
+version 4 "$NEW" 'CMD ["node", "-e", "setTimeout(() => {}, 1e8)"]'
+MOST_SECONDS=8 run update && fail "an update that never becomes ready was called good"
+works "after an update that never became ready" 1 before,after
+
+# A backup is only worth something once it has been put back.
+run restore "$backup" </dev/null && fail "it restored without asking"
+works "after saying no" 1 before,after
+head -c 20000 "$folder/deploy/$backup" >"$folder/deploy/backups/cut.dump"
+run restore backups/cut.dump --yes && fail "it restored half a backup"
+grep -q "not a whole backup" "$folder/said" || fail "half a backup stopped the app before it was refused"
+works "after half a backup" 1 before,after
+run restore "$backup" --yes || fail "it did not restore"
+works "after restoring" 1 before
+kept=$("${copy[@]}" exec -T postgres psql -qtAX -U postgres -c "SELECT datname FROM pg_database WHERE datname LIKE 'really_paid_until%'")
+[ "$("${copy[@]}" exec -T postgres psql -qtAX -U postgres -d "$kept" -c "SELECT count(*) FROM connection")" = 2 ] ||
+  fail "what was there before the restore is gone"
+echo "update: updated, undone, two bad updates reversed, and a backup restored, with nothing lost"

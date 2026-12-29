@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Answer the installer's questions as an owner would, open what it gives, then run it again.
+# scripts/smoke runs this. tests/install.test.ts holds everything that can go wrong on the way.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export REALLY_PAID_IMAGE=${REALLY_PAID_IMAGE:-really-paid:smoke}
+export COMPOSE_PROJECT_NAME=really-paid-install-smoke
+export SSH_CONNECTION="made up" DISPLAY="" WAYLAND_DISPLAY="" # so that it opens no browser here
+mine="label=com.docker.compose.project=$COMPOSE_PROJECT_NAME"
+folder=$(mktemp -d)
+mkdir -p "$folder/deploy" "$folder/src/app/help"
+cp install "$folder"
+cp deploy/{common,compose.yaml,first-start.sh,keep-backups.sh,start} "$folder/deploy"
+cp src/app/help/topics.ts "$folder/src/app/help"
+clean() {
+  docker ps --all --quiet --filter "$mine" | xargs docker rm --force >/dev/null 2>&1 || true
+  docker volume ls --quiet --filter "$mine" | xargs docker volume rm >/dev/null 2>&1 || true
+  docker network ls --quiet --filter "$mine" | xargs docker network rm >/dev/null 2>&1 || true
+}
+trap 'clean; rm -rf "$folder"' EXIT
+clean # what an earlier run that was cut off left behind
+wrong() {
+  echo "smoke-install: $1"
+  sed 's/#code=.*/#code=(hidden)/' "$folder/said"
+  exit 1
+}
+
+printf '2\n' | bash "$folder/install" >"$folder/said" 2>&1 || wrong "it did not finish"
+link=$(sed -n 's/^ *\(http.*#code=[A-Za-z0-9]*\)$/\1/p' "$folder/said")
+[ -n "$link" ] || wrong "it gave no link"
+node tests/opened.ts "$link" || wrong "its link did not lead to a copy that works"
+
+# The power went, and the owner runs it once more: the same copy, and nothing about the code.
+docker kill "$COMPOSE_PROJECT_NAME-app-1" "$COMPOSE_PROJECT_NAME-postgres-1" >/dev/null
+printf '\n' | bash "$folder/install" >"$folder/said" 2>&1 || wrong "it did not start the copy again"
+grep -q "Really Paid runs at ${link%/setup*}" "$folder/said" || wrong "it did not say where the copy is"
+if grep -q "#code=" "$folder/said"; then wrong "it offered the setup code of a copy that has an owner"; fi
+echo "install: one answer, one form and a copy that works, and safe to run again"

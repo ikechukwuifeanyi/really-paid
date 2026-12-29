@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Save everything in this copy to one file, while it runs. The settings are not in it.
+source "$(dirname "$0")/common"
+need_copy
+
+umask 077 # it holds customers' names, so only you can read it
+mkdir -p backups
+file=backups/$(date -u +%Y-%m-%d_%H%M%S).dump
+trap 'rm -f "$file.part"' EXIT
+docker compose exec -T postgres pg_dump -U postgres --format=custom really_paid >"$file.part" ||
+  stop "The backup failed. Nothing was changed."
+is_whole "$file.part" || stop "The backup can't be read back, so it was thrown away. Is the disk full?"
+mv "$file.part" "$file"
+# So that the app shows it. A copy from before this version has no place for it.
+sql really_paid "INSERT INTO backup (asked_by, finished_at, file, bytes)
+  VALUES ('program:command', now(), '${file#backups/}', $(wc -c <"$file" | tr -d ' '))" >/dev/null 2>&1 || true
+echo "Saved: deploy/$file ($(du -h "$file" | cut -f1 | tr -d ' '))"
+echo "Copy it to another computer or disk. Keep deploy/$settings somewhere else: together they open everything."

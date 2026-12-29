@@ -1,0 +1,26 @@
+name: Suggest a connection
+description: A bank, POS, gateway, shop or tool that should connect
+labels: [connection]
+body:
+  - type: input
+    id: name
+    attributes: { label: Which tool }
+    validations: { required: true }
+  - type: input
+    id: docs
+    attributes: { label: Link to its public technical documents }
+  - type: checkboxes
+    id: ways
+    attributes:
+      label: What can it do today?
+      options:
+        - label: Export Excel or CSV
+        - label: Send alerts by email
+        - label: Call a web address when something happens
+        - label: Give the business an API key
+  - type: dropdown
+    id: testing
+    attributes:
+      label: Can you test with a real account or a test system?
+      options: ["Real account", "Test system", "No"]
+    validations: { required: true }

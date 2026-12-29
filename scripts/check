@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Everything a change must pass. People and GitHub run this same file.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+pnpm install --frozen-lockfile --silent
+pnpm lint
+pnpm next typegen >/dev/null
+pnpm types
+node scripts/check-docs.ts
+
+docker compose up --detach --wait --quiet-pull
+pnpm test

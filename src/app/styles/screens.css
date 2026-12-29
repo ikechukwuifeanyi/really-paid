@@ -1,0 +1,680 @@
+/* Only for one screen each. */
+
+/* Home: the week's money. */
+.week {
+  display: grid;
+  gap: 1.5rem 2rem;
+  padding: 1.5rem;
+  color: var(--on-deep);
+  background: var(--deep);
+}
+.week a {
+  color: var(--on-deep);
+}
+.week h2 {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--on-deep-soft);
+}
+.week .amount {
+  margin: 0.1rem 0 0.35rem;
+  font-size: clamp(1.9rem, 1rem + 4.4vw, 3.1rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.days {
+  width: 100%;
+  max-width: 18rem;
+  height: auto;
+}
+.days rect {
+  fill: var(--on-deep-soft);
+  fill-opacity: 0.45;
+}
+.days .today {
+  fill: var(--note);
+  fill-opacity: 1;
+}
+.days text {
+  fill: var(--on-deep-soft);
+  font-size: 10px;
+  text-anchor: middle;
+}
+.days rect {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow var(--slow) var(--out) both;
+}
+.days g:nth-child(even) rect {
+  animation-delay: 60ms;
+}
+.days g:nth-child(n + 5) rect {
+  animation-delay: 120ms;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.week ul {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  list-style: none;
+}
+.week li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.week li > svg {
+  flex: none;
+}
+/* On our deep ground the signs are light. */
+.week .coin {
+  --lite: #6fa564;
+  --pale: #4a7350;
+  color: #cfe8bd;
+}
+.week .coin .tick {
+  stroke: var(--deep);
+}
+.week :focus-visible {
+  outline-color: var(--note);
+}
+@container frame (min-width: 46rem) {
+  .week {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 1.75rem;
+  }
+  .days {
+    width: 18rem;
+  }
+}
+
+/* The first days of a new copy. */
+.starting {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+}
+.starting .lead {
+  margin-bottom: 0.85rem;
+}
+.starting ol {
+  list-style: none;
+}
+.starting ol > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+.starting li > div {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  flex-basis: 100%;
+  max-width: 38rem;
+}
+.starting ol > li:not([aria-current]) h3 {
+  font-weight: 500;
+  color: var(--soft);
+}
+.starting [aria-current] {
+  padding-bottom: 1.25rem;
+}
+.done {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--confirmed);
+}
+.extras {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.extras ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.6rem;
+  list-style: none;
+}
+.extras li {
+  display: block;
+}
+
+/* An order or a payment: what it is on one side, what is known about it on the other. */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.two > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+.two > div > :is(*, .card) + :is(*, .card) {
+  margin-top: 0;
+}
+@container frame (min-width: 72rem) {
+  .two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* What it is now, and how far it has come: one line of a ledger. */
+.card + .stands {
+  margin-top: 1.5rem;
+}
+.stands {
+  display: grid;
+  gap: 1rem 2.5rem;
+  margin-bottom: 1.5rem;
+}
+@container frame (min-width: 46rem) {
+  .stands {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+  }
+}
+.way {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  list-style: none;
+}
+.way li {
+  padding-top: 0.45rem;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--soft);
+  border-top: 3px solid var(--line);
+}
+.way .done {
+  color: var(--confirmed);
+  border-color: var(--confirmed);
+}
+.way [aria-current] {
+  font-weight: 650;
+  color: var(--ink);
+  border-color: var(--act);
+}
+.receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-bottom: 2rem;
+  border-radius: var(--rounder) var(--rounder) 0 0;
+  box-shadow: inset 0 0 0 1px var(--rim);
+  /* The torn edge of a till slip. */
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 1rem 0.5rem
+    repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.5rem + 1px) no-repeat;
+}
+.receipt ul {
+  display: grid;
+  list-style: none;
+}
+.receipt li {
+  padding: 0.75rem 0;
+  border-top: 1px dashed var(--line);
+}
+.receipt li .line {
+  font-weight: 550;
+}
+.receipt .total {
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--ink);
+}
+.receipt :focus-visible {
+  outline-offset: -3px;
+}
+.doubt {
+  position: relative;
+  margin-top: 0.4rem;
+  padding-left: 1.8rem;
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+.doubt > span {
+  position: absolute;
+  top: 0.12rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--panel);
+  background: var(--confirmed);
+  border-radius: 0.3rem 0.55rem 0.55rem 0.3rem;
+}
+.because {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  color: var(--link);
+  font-weight: 550;
+}
+.note,
+.wrote {
+  white-space: pre-line;
+}
+.note {
+  padding: 0.75rem 1rem;
+  background: var(--well);
+  border-radius: var(--small);
+}
+.message .wrote {
+  padding: 0.9rem 1.1rem;
+  white-space: pre-wrap;
+  background: light-dark(#e2f0d8, #2b442d);
+  border-radius: 0.25rem var(--rounder) var(--rounder);
+}
+/* A photo of an order. Long ones scroll inside their card, so the form stays beside them. */
+.photo {
+  display: block;
+  max-height: 80vh;
+  overflow: auto;
+  background: var(--well);
+  border-radius: var(--small);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rows .wrote {
+  white-space: pre-line;
+}
+
+/* The form for an order, beside the message it is made from. */
+.order-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0.75rem;
+}
+.order-line > legend {
+  padding: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.order-line > :is(.picker, .comes) {
+  grid-column: 1 / -1;
+}
+.comes {
+  color: var(--soft);
+  text-align: right;
+}
+.comes.none,
+.comes > small {
+  display: none;
+}
+.stack > .order-line + .order-line {
+  padding-top: 0.5rem;
+}
+form:has(> .order-line) {
+  container-type: inline-size;
+}
+@container (min-width: 36rem) {
+  /* Rows of one table: the first says what each box is for, and the others only to those who can't see it. */
+  .order-line {
+    grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 8rem;
+    align-items: end;
+    padding-left: 2rem;
+  }
+  .order-line > legend {
+    position: absolute;
+    bottom: 0.85rem;
+    left: 0;
+    padding: 0;
+    font-size: 1rem;
+  }
+  .order-line > legend > span {
+    font-size: 0;
+  }
+  .order-line > :is(.picker, .comes) {
+    grid-column: auto;
+  }
+  .order-line .comes {
+    display: block;
+    padding: 0.75rem 0;
+    overflow-wrap: normal;
+  }
+  .order-line .comes > small {
+    display: block;
+    margin-bottom: 1.05rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .order-line .comes.none {
+    font-weight: 400;
+  }
+  .stack > .order-line + .order-line {
+    margin-top: -0.35rem;
+    padding-top: 0;
+  }
+  .order-line + .order-line :is(.picker > label, label > span, .comes > small) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .order-line + .order-line input {
+    margin-top: 0;
+  }
+}
+main > form.stack,
+.beside > div > form.stack {
+  padding: 1.25rem;
+  background: var(--panel);
+  border-radius: var(--rounder);
+  box-shadow: var(--lift);
+}
+main > form.stack {
+  max-width: 48rem;
+}
+.running {
+  padding: 0.75rem 1rem;
+  background: var(--well);
+  border-radius: var(--round);
+}
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.beside > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: start;
+}
+.beside > div > :is(section, form.stack) {
+  width: 100%;
+}
+.beside > div > :is(*, .card) + :is(*, .card) {
+  margin-top: 0;
+}
+@container frame (min-width: 72rem) {
+  .beside {
+    grid-template-columns: 1fr 1.4fr;
+    align-items: start;
+  }
+  .beside > section {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - 13rem);
+    overflow: auto;
+  }
+}
+.people h2 small {
+  display: inline;
+}
+.rows.plain > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.tabs .here {
+  color: var(--ink);
+}
+.lines-read {
+  padding-left: 1.4em;
+}
+
+/* All five fit on the narrowest phone. */
+@container frame (max-width: 26rem) {
+  .sections nav {
+    gap: 0;
+  }
+  .sections nav a {
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+  }
+}
+/* What can be done about one person waits behind one word. */
+.rows.people details {
+  width: 100%;
+}
+.rows.people details > :not(summary) {
+  margin: 0.6rem 0.6rem 0 0;
+}
+.rows.people details > form {
+  display: inline-block;
+}
+/* Settings: what each does on one side, and the choice on the other. On a phone the choice comes under it. */
+.setting > :is(*, .choices, .parts) + * {
+  margin: 1rem 0 0;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.top > div {
+  flex: 1 1 16rem;
+  max-width: 42rem;
+}
+.stack > .top {
+  width: 100%;
+}
+.choices > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 2.5rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--line);
+}
+.setting > .choices {
+  padding: 0 1.25rem;
+  background: var(--panel);
+  border-radius: var(--rounder);
+  box-shadow: var(--lift);
+}
+.setting > .choices > li:first-child {
+  border-top: 0;
+}
+.setting :is(.choices, .parts) {
+  padding-block: 0;
+  list-style: none;
+}
+.setting h3 {
+  font-size: 1.05rem;
+}
+.set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-self: start;
+}
+.set .theme.words {
+  width: min(22rem, 100%);
+}
+button.switch {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 3.75rem;
+  color: var(--ink);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: var(--round);
+}
+button.switch::before,
+button.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+  border-radius: 1rem;
+  transition:
+    background-color var(--quick),
+    left var(--quick) var(--out);
+}
+button.switch::before {
+  width: 3rem;
+  height: 1.75rem;
+  background: var(--edge);
+}
+button.switch::after {
+  left: 0.2rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #ffffff;
+}
+button.switch[aria-checked="true"]::before {
+  background: var(--confirmed);
+}
+button.switch[aria-checked="true"]::after {
+  left: 1.45rem;
+  background: var(--panel);
+}
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.5rem;
+  background: var(--link);
+  border-radius: 50%;
+}
+.dot.wrong {
+  background: var(--problem);
+}
+.menu nav a .dot {
+  margin-left: auto;
+}
+.state {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+}
+.state > svg,
+.parts svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+.setting .parts {
+  display: grid;
+  gap: 1.1rem 2rem;
+  padding: 1.25rem;
+}
+.parts > li {
+  display: flex;
+  gap: 0.7rem;
+}
+svg.confirmed {
+  color: var(--confirmed);
+}
+svg.reported {
+  color: var(--reported);
+}
+svg.claimed {
+  color: var(--problem);
+}
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.command code {
+  padding: 0.6rem 0.85rem;
+  background: var(--well);
+  border-radius: var(--small);
+}
+.setting .facts > div {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  padding: 0.6rem 0;
+}
+.setting .facts dd {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.fold.setup .step {
+  padding: 1rem 0 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.fold.setup .step + .step {
+  border-top: 1px solid var(--line);
+}
+@container frame (min-width: 34rem) {
+  .setting .parts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container frame (min-width: 44rem) {
+  .choices > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .set {
+    justify-self: end;
+  }
+  .set .theme.words {
+    width: 22rem;
+  }
+}
+.stack > .choices > li:last-child {
+  padding-bottom: 0;
+}
+button .provider {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0;
+}
+.rows.people > li > .provider {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* The square for a phone is always dark on white, or a camera can't read it. */
+.scan {
+  display: block;
+  width: min(13rem, 100%);
+  margin-inline: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.pieces {
+  width: 100%;
+}
+.maybe {
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.pieces small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* The sections of the settings have no search beside them, so they take the whole width. */
+@container frame (min-width: 72rem) {
+  .finder.sections:has(nav) {
+    grid-template-columns: auto;
+    justify-content: start;
+  }
+}

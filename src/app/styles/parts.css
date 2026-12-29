@@ -1,0 +1,1437 @@
+/* What screens are made of. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: start;
+}
+.stack > :is(label, fieldset, form.stack, dl, ul, ol, details, section, p, .sure, .shown-once) {
+  width: 100%;
+}
+.inline {
+  display: contents;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.problem {
+  color: var(--problem);
+  font-weight: 550;
+}
+.stack > button.main {
+  min-width: min(10rem, 100%);
+}
+/* On a phone, what finishes a form is as wide as the form, under either thumb. */
+@container frame (max-width: 30rem) {
+  .stack > button.main,
+  dialog .inline > button.danger {
+    width: 100%;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.head > div:not(.row) {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.head .soft {
+  margin-top: 0.35rem;
+  max-width: 44rem;
+  font-size: 1rem;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-basis: 100%;
+  min-height: 2rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back svg {
+  transition: translate var(--quick);
+}
+
+.card,
+.rows,
+.receipt,
+.tile,
+.week,
+.starting {
+  background: var(--panel);
+  border-radius: var(--rounder);
+  box-shadow: var(--lift);
+}
+.card,
+.receipt {
+  padding: 1.25rem;
+}
+main > * + .card,
+.card + :is(section, form, button, .rows),
+.receipt + .card {
+  margin-top: 1rem;
+}
+/* Boxes wider than what goes in them look unfinished. */
+.card > form.stack {
+  max-width: 40rem;
+}
+.card > summary {
+  margin: -0.5rem 0;
+}
+.card[open] > summary {
+  margin-bottom: 0.75rem;
+}
+/* Ruled off from what is around it. Only what is wrong has a colour, and that is in its words. */
+.notice {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.8rem 0;
+  border-block: 1px solid var(--line);
+}
+.notice.problem {
+  font-weight: 550;
+}
+.warning {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-bottom: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--panel);
+  border-top: 3px solid var(--problem);
+  box-shadow: var(--lift);
+}
+.warning h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--problem);
+}
+.warning ul,
+.points {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.25rem;
+}
+.points ::marker {
+  color: var(--soft);
+  font-weight: 600;
+}
+
+/*
+ * A list of things of one kind. Every line has the same places: a sign, what it is, what it is worth,
+ * and what to do. They line up from line to line, on a phone too. A press anywhere opens it.
+ */
+.day {
+  margin: 1.75rem 0 0.6rem;
+  font-size: 1rem;
+  color: var(--soft);
+}
+.rows,
+.inner {
+  list-style: none;
+}
+.rows > li,
+.inner > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.85rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.95rem 1.25rem;
+}
+.rows > li + li::before,
+.inner > li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 1.25rem auto;
+  border-top: 1px solid var(--line);
+}
+.rows > li:first-child {
+  border-radius: var(--rounder) var(--rounder) 0 0;
+}
+.rows > li:last-child {
+  border-radius: 0 0 var(--rounder) var(--rounder);
+}
+.rows > li:only-child {
+  border-radius: var(--rounder);
+}
+.inner > li {
+  padding: 1rem 0;
+}
+.inner > li:first-child {
+  padding-top: 0;
+}
+.inner > li:last-child {
+  padding-bottom: 0;
+}
+.inner > li + li::before {
+  inset-inline: 0;
+}
+.inner > li > :is(.line, form.stack, p:not(.more), .because) {
+  grid-column: 1 / -1;
+}
+.inner > li > form.inline > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.rows > li > :is(.coin, .sign, .face) {
+  grid-column: 1;
+  justify-self: center;
+}
+.rows.people > li {
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+}
+.what {
+  grid-column: 2;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.what > :is(a.cover, h2) {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.what:last-child {
+  grid-column: 2 / -1;
+}
+.sign {
+  align-self: start;
+  margin-top: 0.1rem;
+  color: var(--soft);
+}
+.cover {
+  color: inherit;
+  text-decoration: none;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.cover:focus-visible {
+  outline-color: transparent;
+}
+li:has(> * > .cover:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: -3px;
+}
+.worth {
+  grid-column: 3;
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.worth strong {
+  font-weight: 650;
+}
+.word {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+.worth .word {
+  max-width: 9rem;
+  white-space: normal;
+}
+.word svg {
+  vertical-align: -0.2em;
+}
+.more,
+.do {
+  grid-column: 2 / -1;
+}
+.more {
+  font-size: 0.95rem;
+}
+.do {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.do > :is(button, .button),
+.do > form > button {
+  flex: 1 1 auto;
+}
+@container frame (min-width: 46rem) {
+  .rows > li:has(> .do:not(.wide)) {
+    grid-template-columns: 1.85rem minmax(0, 1fr) auto 12.5rem;
+  }
+  .worth .word {
+    max-width: none;
+  }
+  .do.wide > :is(button, form),
+  .do.wide > form > button {
+    flex: none;
+  }
+  .do:not(.wide) {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  .rows > li > .word + .do:not(.wide) {
+    grid-column: 4;
+  }
+}
+.over .what > :first-child,
+.over .worth strong {
+  color: var(--soft);
+}
+.over .worth strong {
+  text-decoration: line-through;
+}
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+}
+.pages > div {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pages :is(a, span) {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.4rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--round);
+}
+.pages span {
+  min-width: 1.5rem;
+  color: var(--soft);
+}
+.pages .turn {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.pages span.turn {
+  min-width: 2.75rem;
+  background: none;
+  opacity: 0.55;
+}
+.pages a[aria-current] {
+  color: var(--on-act);
+  background: var(--act);
+}
+.pages .short {
+  display: none;
+}
+@container frame (max-width: 30rem) {
+  .pages > div {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .pages .short {
+    display: grid;
+  }
+  .pages > div > :not(.turn, .short) {
+    display: none;
+  }
+}
+.kind {
+  margin-top: 1.75rem;
+}
+.kind > h2 {
+  font-size: 1rem;
+  color: var(--soft);
+}
+.kind > .rows {
+  margin-top: 0.6rem;
+}
+/* How many of a kind there are, and that it opens. */
+.many {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.many svg {
+  color: var(--soft);
+}
+.rows .what > h2 {
+  font-size: 1rem;
+}
+.after {
+  margin-top: 1.25rem;
+}
+.after a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+/* The coin, and the words beside it. */
+.coin {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--soft);
+}
+.coin.large {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+.confirmed {
+  color: var(--confirmed);
+}
+.reported {
+  color: var(--reported);
+}
+.claimed {
+  color: var(--claimed);
+}
+.coin .fill {
+  fill: currentcolor;
+}
+.coin .pale {
+  fill: var(--pale);
+}
+.coin .lite {
+  fill: var(--lite);
+}
+.coin .edge {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.coin :is(.tick, .says) {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.coin .tick {
+  stroke: var(--panel);
+  stroke-width: 2.2;
+}
+.sure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sure.large {
+  gap: 0.9rem;
+}
+.sure.large strong {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.sure.large :is(span, .more) {
+  padding: 0;
+  color: var(--ink);
+}
+.sure.large .problem {
+  color: var(--problem);
+}
+/* The one moment to notice: the money rises to meet the order, and the tick is written. */
+.sure.large .rise {
+  animation: rise var(--slow) var(--out) both;
+}
+.sure.large .tick {
+  stroke-dasharray: 1;
+  animation: write var(--slow) 160ms var(--out) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(2px, 4px);
+  }
+}
+@keyframes write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Facts in pairs, and sums. */
+dl {
+  display: grid;
+}
+dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+}
+dl > div + div {
+  border-top: 1px solid var(--line);
+}
+dt {
+  color: var(--soft);
+}
+dd {
+  margin-left: auto;
+  font-weight: 600;
+  text-align: right;
+}
+.adds > div:last-child {
+  border-top: 2px solid var(--ink);
+}
+.adds > div:last-child dt {
+  color: inherit;
+  font-weight: 600;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  color: inherit;
+}
+.line strong {
+  margin-left: auto;
+}
+a.line {
+  font-weight: 600;
+}
+.total {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+/* What happened, one thing after another. */
+.trail {
+  list-style: none;
+  display: grid;
+}
+.trail > li {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  padding-bottom: 1.25rem;
+}
+.trail > li:last-child {
+  padding-bottom: 0;
+}
+.trail > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 1.75rem;
+  bottom: 0.25rem;
+  left: 0.575rem;
+  border-left: 2px solid var(--line);
+}
+.trail > li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.trail dl {
+  width: 100%;
+}
+.bead {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: 0.4rem 0.25rem;
+  background: var(--panel);
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+}
+
+/* Finding something in a long list. */
+.finder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+/* On a narrow screen the choices slide sideways, and never break onto a second line. */
+.finder nav {
+  display: flex;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  background: var(--well);
+  border-radius: var(--round);
+}
+.finder nav a {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--soft);
+  text-decoration: none;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  border-radius: var(--small);
+  transition: background-color var(--quick);
+}
+.finder nav a:focus-visible {
+  outline-offset: -3px;
+}
+.finder nav a[aria-current] {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+.finder form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.finder form svg {
+  position: absolute;
+  top: 0.95rem;
+  left: 0.85rem;
+  color: var(--soft);
+  pointer-events: none;
+}
+.finder input[type="search"] {
+  min-height: 3rem;
+  margin: 0;
+  padding-left: 2.5rem;
+  text-overflow: ellipsis;
+}
+@container frame (min-width: 72rem) {
+  .finder:has(nav) {
+    grid-template-columns: auto minmax(0, 24rem);
+    justify-content: space-between;
+  }
+}
+@container frame (min-width: 60rem) {
+  .finder:not(:has(nav)) {
+    grid-template-columns: minmax(0, 28rem);
+  }
+}
+
+/* A box that offers names while someone types. */
+.picker {
+  position: relative;
+  width: 100%;
+}
+.picker > [role="listbox"] {
+  position: absolute;
+  inset: calc(100% + 0.35rem) 0 auto;
+  z-index: 3;
+  max-height: 18rem;
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border-radius: var(--round);
+  box-shadow: var(--float);
+}
+.picker [role="option"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--small);
+  cursor: pointer;
+}
+.picker [aria-selected="true"] {
+  background: var(--chosen);
+}
+
+/* A file to send: the whole box is the button, and a file can be dropped on it. */
+.drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 1.25rem;
+  background: color-mix(in srgb, var(--panel), var(--well) 45%);
+  border: 1.5px dashed var(--edge);
+  border-radius: var(--round);
+  transition: background-color var(--quick);
+}
+.drop > svg {
+  color: var(--link);
+}
+.drop.chosen {
+  background: var(--chosen);
+  border-style: solid;
+}
+.drop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.drop:has(:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Short answers, one open at a time. */
+.help {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+}
+.help > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.help > nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--well);
+  border-radius: var(--round);
+}
+.help section + section {
+  margin-top: 1.75rem;
+}
+.answers {
+  margin-top: 0.75rem;
+  padding: 0.35rem 1.25rem;
+}
+.answers details + details {
+  border-top: 1px solid var(--line);
+}
+.answers summary {
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+}
+.answers details > div {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 42rem;
+  padding: 0 0 1.25rem 1.6rem;
+}
+.answers a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 2rem;
+  font-weight: 600;
+}
+@container frame (min-width: 60rem) {
+  .help {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+  .help > nav {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    align-self: start;
+  }
+  .help > nav a {
+    background: none;
+  }
+}
+
+/* Choices that lead somewhere. */
+.tiles,
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+  gap: 0.9rem;
+  list-style: none;
+}
+.tile,
+.ways a {
+  display: flex;
+  align-items: start;
+  justify-content: start;
+  gap: 1rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  border-radius: var(--rounder);
+  transition:
+    background-color var(--quick),
+    transform var(--quick);
+}
+.tile > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile > svg,
+.ways svg {
+  color: var(--link);
+}
+.tile strong,
+.ways strong {
+  font-weight: 650;
+}
+.tile .now {
+  margin-top: 0.5rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.ways {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ways a {
+  background: var(--well);
+  border-radius: var(--round);
+}
+.ways a[aria-current] {
+  background: var(--chosen);
+}
+/* What can be connected: small, even cards, so that a long list of them stays short. */
+.plugs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+}
+.plug {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.85rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  background: var(--panel);
+  border-radius: var(--round);
+  box-shadow: var(--lift);
+}
+.plug > span:not(.provider) {
+  overflow-wrap: anywhere;
+}
+.plug strong {
+  font-weight: 650;
+}
+.finder .many {
+  margin-left: 0.4rem;
+  font-weight: 400;
+}
+.finder nav svg {
+  margin-left: 0.35rem;
+  vertical-align: -0.15rem;
+  color: var(--problem);
+}
+@media (hover: hover) {
+  .plug:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--panel), var(--well) 55%);
+  }
+  .rows > li:has(.cover:hover),
+  a.tile:hover {
+    background: color-mix(in srgb, var(--panel), var(--well) 55%);
+  }
+  .ways a:hover {
+    background: var(--chosen);
+  }
+  .back:hover svg {
+    translate: -0.2rem 0;
+  }
+}
+
+.step h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.number {
+  min-width: 1ch;
+  color: var(--soft);
+}
+.fields {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+}
+.fields li + li {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+@container frame (min-width: 46rem) {
+  .fields label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+  .fields label > select {
+    grid-area: 1 / 2 / span 2;
+    margin: 0;
+  }
+}
+.fields {
+  margin-top: 1rem;
+}
+.read {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--well);
+  border-radius: var(--round);
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+  appearance: none;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--well);
+  color: var(--link);
+}
+progress::-webkit-progress-bar {
+  background: var(--well);
+}
+progress::-webkit-progress-value {
+  background: var(--link);
+  border-radius: 1rem;
+  transition: width var(--calm) var(--out);
+}
+progress::-moz-progress-bar {
+  background: var(--link);
+}
+.shown-once {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1rem;
+  background: var(--confirmed-tint);
+  border-radius: var(--round);
+  animation: arrive var(--calm) var(--out);
+}
+output {
+  white-space: pre-line;
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 0.95rem;
+  background: var(--panel);
+  border-radius: var(--small);
+  user-select: all;
+}
+
+/* Pop-ups: in the middle of a wide screen, from the foot of a phone. */
+dialog {
+  width: min(30rem, 100%);
+  max-width: none;
+  max-height: min(44rem, 92dvh);
+  margin: auto auto 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--rounder) var(--rounder) 0 0;
+  box-shadow: var(--float);
+  opacity: 0;
+  transform: translateY(2.5rem);
+  transition:
+    opacity var(--calm) var(--out),
+    transform var(--calm) var(--out),
+    overlay var(--calm) allow-discrete,
+    display var(--calm) allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+dialog::backdrop {
+  background: rgb(10 20 12 / 0);
+  transition:
+    background-color var(--calm),
+    overlay var(--calm) allow-discrete,
+    display var(--calm) allow-discrete;
+}
+dialog[open]::backdrop {
+  background: rgb(10 20 12 / 0.5);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    background: rgb(10 20 12 / 0);
+  }
+}
+dialog > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: start;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  font-weight: 400;
+  text-align: left;
+}
+dialog > div > :is(header, form.stack, .ways, .about, .theme, .me) {
+  width: 100%;
+}
+dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+dialog h2 {
+  font-size: 1.3rem;
+}
+dialog header button {
+  margin: -0.4rem -0.5rem -0.4rem 0;
+}
+dialog button.bare.square {
+  color: var(--soft);
+}
+.about {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--ink);
+}
+@media (min-width: 40rem) {
+  dialog {
+    margin: auto;
+    border-radius: var(--rounder);
+    transform: scale(0.96);
+  }
+  dialog > div {
+    padding: 1.5rem;
+  }
+  @starting-style {
+    dialog[open] {
+      transform: scale(0.96);
+    }
+  }
+}
+
+.said {
+  position: fixed;
+  bottom: 6rem;
+  left: 50%;
+  z-index: 8;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  translate: -50% 0;
+}
+.said p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.4rem 0.35rem 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: light-dark(#1b2b20, #3a5a41);
+  border-radius: var(--round);
+  box-shadow: var(--float);
+  animation: arrive var(--calm) var(--out);
+}
+.said button {
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+  color: inherit;
+  background: none;
+}
+@container frame (min-width: 60rem) {
+  .said {
+    bottom: 4.25rem;
+  }
+}
+/* Only seen when a screen takes longer than a blink. */
+.going {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9;
+  height: 3px;
+  background: var(--brand);
+  transform-origin: left;
+  animation: going 8s 150ms var(--out) both;
+}
+@keyframes going {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
+.empty,
+.alone {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.empty > .drawing,
+.alone > .drawing {
+  width: 17rem;
+  max-width: 100%;
+}
+.empty p,
+.alone p {
+  max-width: 32rem;
+  color: var(--soft);
+}
+.alone {
+  min-height: 80dvh;
+  align-content: center;
+}
+/* The lines of a drawing. */
+.drawing :is(.d-line, .d-thin, .d-dots, .d-waits, .d-paper, .d-back, .d-tint, .d-key, .d-sum),
+.drawing :is(.d-naira, .d-dot, .d-leaf, .d-handle) {
+  fill: none;
+  stroke: var(--draw);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing .d-paper {
+  fill: var(--panel);
+}
+.drawing :is(.d-back, .d-tint) {
+  fill: color-mix(in srgb, var(--draw) 12%, var(--panel));
+}
+.drawing .d-tint {
+  stroke-width: 1.8;
+}
+.drawing :is(.d-thin, .d-dots) {
+  stroke-width: 1.8;
+}
+.drawing .d-dots {
+  stroke-dasharray: 0.5 5;
+}
+.drawing .d-waits {
+  stroke-width: 1.8;
+  stroke-dasharray: 5 5;
+}
+.drawing .d-sum,
+.drawing .d-dot {
+  stroke-width: 4;
+}
+.drawing .d-handle {
+  stroke-width: 7;
+}
+.drawing :is(.d-key, .d-leaf) {
+  fill: #a5d48c;
+  stroke-width: 1.8;
+}
+.d-sign :is(.fill, .pale) {
+  fill: light-dark(#1f5c33, #a5d48c);
+}
+.d-sign .lite {
+  fill: light-dark(#a5d48c, #3c6b41);
+}
+.d-sign .tick {
+  fill: none;
+  stroke: light-dark(#ffffff, #142016);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Very narrow, or very large text: what is worth and what to do go under what it is. */
+@container frame (max-width: 21rem) {
+  .rows > li,
+  .card,
+  .receipt {
+    padding-inline: 0.85rem;
+  }
+  .worth {
+    grid-column: 2 / -1;
+    justify-items: start;
+    text-align: left;
+    white-space: normal;
+  }
+  .more,
+  .do {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A company's logo keeps its own colours, so it stands on its own ground in dark too. */
+.provider {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  color: var(--ink);
+  border-radius: 0.6rem;
+}
+.provider > svg {
+  width: 100%;
+  height: 100%;
+}
+.provider.plain {
+  color: var(--link);
+  background: var(--well);
+}
+.provider.plain > svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.rows > li:has(> .provider) {
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+}
+.head:has(> .provider) {
+  align-items: center;
+}
+.head > .provider {
+  align-self: center;
+  width: 3rem;
+  height: 3rem;
+  margin-right: -0.5rem;
+}
+.from {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.from .provider {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.4rem;
+}
+.from .provider.plain > svg {
+  width: 1rem;
+  height: 1rem;
+}
+.whose {
+  margin-top: 1.25rem;
+}
+.maker {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+/* Companies to choose from. All the same size: none is favoured. */
+.brands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.brands > a {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+  padding: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+  border-radius: var(--rounder);
+  box-shadow: var(--lift);
+  transition:
+    background-color var(--quick),
+    box-shadow var(--quick);
+}
+.brands .provider {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.7rem;
+  border-radius: 0;
+}
+.brands strong {
+  font-weight: 650;
+}
+.brands > a[aria-current] {
+  background: var(--chosen);
+  box-shadow: inset 0 0 0 2px var(--link);
+}
+.badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.15rem 0.6rem;
+  color: light-dark(#ffffff, #142016);
+  font-size: 0.8rem;
+  font-weight: 650;
+  background: var(--confirmed);
+  border-radius: 1rem;
+}
+@media (hover: hover) {
+  .brands > a:not([aria-current]):hover {
+    background: color-mix(in srgb, var(--panel), var(--well) 55%);
+  }
+}
+
+/* Light, dark, or as the device is. */
+.theme {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background: var(--well);
+  border: 0;
+  border-radius: var(--round);
+}
+.theme label {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.45rem;
+  min-height: 2.25rem;
+  margin: 0;
+  color: var(--soft);
+  font-weight: 600;
+  border-radius: calc(var(--round) - 0.2rem);
+  cursor: pointer;
+  transition:
+    color var(--quick),
+    background-color var(--quick);
+}
+.theme.words label {
+  min-height: 2.75rem;
+}
+.theme input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme label:has(:checked) {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+.theme label:has(:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+/* One press for what is most likely right. What is seldom changed stays behind its own. */
+.match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.25rem 1rem;
+}
+.match > details {
+  flex: 1 1 8rem;
+}
+.match summary {
+  font-weight: 500;
+  color: var(--soft);
+}
+.inner > li > .match {
+  grid-column: 1 / -1;
+}
+/* What ends something stands apart from everything else. */
+.last {
+  margin-top: 1rem;
+}
+
+/* The question before something is done: the way back, and the way on. */
+.back-or-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: end;
+  width: 100%;
+}
+.back-or-on button {
+  flex: 0 1 auto;
+  min-width: min(7rem, 100%);
+}
+@media (max-width: 40rem) {
+  .back-or-on button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Something is on its way, and shows by itself. */
+.expecting {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  color: var(--soft);
+}
+.expecting span {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--link);
+  border-radius: 50%;
+  animation: expecting 1.8s ease-in-out infinite;
+}
+@keyframes expecting {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expecting span {
+    animation: none;
+  }
+}
+
+/* One place that an order went to: its logo, and beside it all that is said of it. */
+.inner > .place {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+.place .stack {
+  gap: 0.6rem;
+}

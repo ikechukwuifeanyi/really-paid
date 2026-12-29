@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Start a copy on a made-up https:// address, and use it as its owner and a payment company would.
+#   scripts/smoke-https own      something of the owner's own does HTTPS: here, a small stand-in
+#   scripts/smoke-https caddy    the template does it
+# scripts/smoke runs both. Needs Google Chrome and openssl.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+kind=$1
+export REALLY_PAID_IMAGE=${REALLY_PAID_IMAGE:-really-paid:smoke}
+export COMPOSE_PROJECT_NAME=really-paid-https-$kind
+export PORT=${HTTPS_INSIDE_PORT:-3394}
+port=${HTTPS_OUTSIDE_PORT:-3393}
+folder=$(mktemp -d)
+mkdir "$folder/deploy"
+cp deploy/{Caddyfile,common,compose.yaml,first-start.sh,keep-backups.sh,start} "$folder/deploy"
+copy=(docker compose --project-directory "$folder/deploy")
+clean() {
+  "${copy[@]}" --profile https down --volumes --timeout 1 >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap clean EXIT
+docker rm --force "$COMPOSE_PROJECT_NAME"-{https,app,prepare,postgres}-1 >/dev/null 2>&1 || true
+docker volume rm "$COMPOSE_PROJECT_NAME"_{data,certificates} >/dev/null 2>&1 || true
+
+inside=$PORT
+if [ "$kind" = own ]; then
+  address=https://paid.example.test:$port
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj "/CN=paid.example.test" \
+    -addext "subjectAltName=DNS:paid.example.test" -keyout "$folder/key.pem" -out "$folder/cert.pem" 2>/dev/null
+  "$folder/deploy/start" "$address" --own-front >"$folder/said"
+  # As the guide says: name the header that the front fills in, then start again.
+  echo "CLIENT_ADDRESS_HEADER=X-Real-IP" >>"$folder/deploy/.env"
+  "$folder/deploy/start" >/dev/null
+else
+  # Caddy makes its own certificates for names that end in .internal. The template is used as it is.
+  address=https://paid.example.internal:$port
+  export HTTP_PORT=${HTTP_OUTSIDE_PORT:-3392}
+  inside=$HTTP_PORT
+  "$folder/deploy/start" "$address" >"$folder/said"
+  grep -q "is ready: $address" "$folder/said"
+  "${copy[@]}" exec -T https cat /data/caddy/pki/authorities/local/root.crt >"$folder/cert.pem"
+fi
+code=$(sed -n 's/^Your setup code: *//p' "$folder/said")
+if ! node tests/https.ts "$kind" "$folder" "$address" "$inside" "$code"; then
+  "${copy[@]}" --profile https logs --tail 20
+  exit 1
+fi

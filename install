@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# Set up Really Paid, one question at a time:
+#   bash install
+# Safe to run again: it finds what is there and goes on from it. It installs nothing on this computer
+# by itself, and asks before it starts anything. For a script without questions, use deploy/start.
+set -euo pipefail
+
+# All of it is in functions, and the last line starts it. A file that was cut off then does nothing.
+
+STEPS=4
+GB=1048576 # in the kilobytes that df counts
+LEAST_DISK=$((5 * GB))
+LEAST_MEMORY=2000000000
+DOCKER_HELP=https://docs.docker.com/get-started/get-docker/
+LINUX_HELP=https://docs.docker.com/engine/install/linux-postinstall/
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
+  bold=$'\033[1m' soft=$'\033[2m' green=$'\033[32m' red=$'\033[31m' plain=$'\033[0m'
+else
+  bold='' soft='' green='' red='' plain=''
+fi
+say() { printf '  %s\n' "$@"; }
+step() { printf '\n%s%s of %s  %s%s\n\n' "$bold" "$1" "$STEPS" "$2" "$plain"; }
+fine() { printf '  %s✓%s %s\n' "$green" "$plain" "$1"; }
+wrong() { printf '  %s✗%s %s\n' "$red" "$plain" "$1"; }
+stop() {
+  printf '\n'
+  wrong "$1"
+  shift
+  [ $# -eq 0 ] || say "$@"
+  printf '\n'
+  exit 1
+}
+
+# The answer goes into $answer. Enter alone gives what stands in the brackets.
+ask() {
+  printf '\n  %s%s%s%s ' "$bold" "$1" "$plain" "${2:+ [$2]}"
+  IFS= read -r answer || stop "This asks questions, so run it yourself in a terminal." "For a script, use deploy/start."
+  answer=$(printf '%s' "$answer" | LC_ALL=C tr -d '[:cntrl:]' | sed 's/^ *//; s/ *$//')
+  answer=${answer:-${2:-}}
+}
+yes_to() {
+  while true; do
+    ask "$1 (y or n)" "${2:-y}"
+    case $answer in
+      [Yy]*) return 0 ;;
+      [Nn]*) return 1 ;;
+    esac
+    say "Type y for yes or n for no."
+  done
+}
+# choose <how many> <the usual one>
+choose() {
+  while true; do
+    ask "Type a number from 1 to $1, then Enter" "$2"
+    if [[ $answer =~ ^[1-9]$ ]] && [ "$answer" -le "$1" ]; then return; fi
+    say "That is not one of them."
+  done
+}
+option() { printf '  %s%s%s  %s\n     %s%s%s\n' "$bold" "$1" "$plain" "$2" "$soft" "$3" "$plain"; }
+
+kind() {
+  case $(uname -s) in
+    Darwin) echo mac ;;
+    Linux) if grep -qi microsoft /proc/version 2>/dev/null; then echo windows; else echo linux; fi ;;
+    *) echo other ;;
+  esac
+}
+# Opens a page in the browser, if this computer has a screen.
+show() {
+  case $(kind) in
+    mac) [ -z "${SSH_CONNECTION:-}" ] && open "$1" 2>/dev/null ;;
+    windows) explorer.exe "$1" >/dev/null 2>&1 || true ;; # it says 1 also when it worked
+    linux) [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null && xdg-open "$1" >/dev/null 2>&1 ;;
+    *) return 1 ;;
+  esac
+}
+in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+free_port() {
+  local port=$1
+  while in_use "$port"; do port=$((port + 1)); done
+  echo "$port"
+}
+value_of() { sed -n "s/^$1=//p" "$2"; }
+
+need_docker() {
+  while ! command -v docker >/dev/null; do
+    wrong "Docker is missing. It is the free program that Really Paid runs in."
+    case $(kind) in
+      mac) say "1. Open $DOCKER_HELP and choose Mac." "2. Install it, then open it once." ;;
+      windows) say "1. In Windows, open $DOCKER_HELP and choose Windows." "2. Install it, and in its settings, under Resources, WSL integration, turn on this Linux." ;;
+      *) say "Open $DOCKER_HELP and follow the steps for your Linux." ;;
+    esac
+    ask "Press Enter when that is done, or Ctrl C to stop."
+    hash -r
+  done
+  local why tries=0
+  while ! why=$(docker info 2>&1 >/dev/null); do
+    if [[ $why == *"permission denied"* ]]; then
+      stop "Docker is here, but your login may not use it." \
+        "Follow $LINUX_HELP" "Then sign out of this computer, sign in, and run this again."
+    fi
+    if [ "$tries" -eq 0 ]; then
+      wrong "Docker is installed, but it isn't running."
+      if [ "$(kind)" = mac ] && yes_to "Shall I open it for you?"; then
+        open -a Docker 2>/dev/null || say "I couldn't. Open it yourself."
+        say "Waiting for it. The first time can take two minutes."
+        while [ "$tries" -lt 60 ] && ! docker info >/dev/null 2>&1; do
+          tries=$((tries + 1))
+          sleep 2
+        done
+        continue
+      fi
+    fi
+    ask "Press Enter when it runs, or Ctrl C to stop."
+    tries=1
+  done
+  docker compose version >/dev/null 2>&1 ||
+    stop "This Docker is too old: it has no \"docker compose\"." "Install the newest one from $DOCKER_HELP"
+  fine "Docker is running"
+}
+
+check_computer() {
+  need_docker
+  local room memory
+  room=$(df -Pk . | awk 'NR == 2 { print $4 }')
+  if [ "${room:-0}" -lt "$LEAST_DISK" ]; then
+    stop "This disk has only $((room / GB)) GB free. It needs $((LEAST_DISK / GB)) GB." "Make some room, then run this again. Nothing was changed."
+  fi
+  fine "$((room / GB)) GB of the disk is free"
+  memory=$(docker info --format '{{.MemTotal}}' 2>/dev/null || true)
+  if [[ $memory =~ ^[0-9]+$ ]]; then
+    if [ "$memory" -lt "$LEAST_MEMORY" ]; then
+      wrong "Docker has less than 2 GB of memory, so building may fail."
+      yes_to "Go on and try?" n || stop "Nothing was changed." "In Docker's settings, under Resources, give it 2 GB or more."
+    else
+      fine "Docker has enough memory"
+    fi
+  fi
+}
+
+# Ctrl C, or a window that is closed. Everything that was started stops too, not only its first program.
+halt() {
+  trap '' INT TERM HUP
+  kill -TERM -- "-$1" 2>/dev/null || true
+  printf '\n  Stopping. This can take some seconds.\n' || true
+  wait "$1" 2>/dev/null || true
+  stop "Stopped. Nothing is lost: run this again to go on."
+}
+# Runs a command and shows that it is still busy. What it says goes to $log, because it holds the code.
+work() {
+  local words=$1 began=$SECONDS child
+  shift
+  set -m # it gets a group of its own, so that all of it can be stopped
+  "$@" >"$log" 2>&1 </dev/null &
+  child=$!
+  set +m
+  trap 'halt "$child"' INT TERM HUP
+  if [ -t 1 ]; then
+    while kill -0 "$child" 2>/dev/null; do
+      printf '\r  %s%s  %s:%02d%s ' "$soft" "$words" $(((SECONDS - began) / 60)) $(((SECONDS - began) % 60)) "$plain"
+      sleep 1
+    done
+    printf '\r\033[K'
+  else
+    say "$words"
+  fi
+  local result=0
+  wait "$child" || result=$?
+  trap - INT TERM HUP
+  return "$result"
+}
+failed() {
+  wrong "It didn't start. This is what it said:"
+  printf '\n'
+  tail -n 15 "$log" | sed 's/^/    /'
+  stop "Nothing is lost. When that is put right, run this again." \
+    "More help: docs/guide.md, or $(sed -n 's/^export const SOURCE = "\(.*\)";/\1/p' src/app/help/topics.ts)/issues"
+}
+
+made_up_shop() {
+  local file=deploy/.env.demo
+  step 3 "Making the shop"
+  if [ -e "$file" ]; then
+    fine "There is one already, at $(value_of APP_URL "$file")"
+    say "To start over: deploy/demo remove, then run this again."
+    show "$(value_of APP_URL "$file")" || true
+    return
+  fi
+  local port
+  port=$(free_port 3001)
+  work "Building it and filling the shop. The first time takes a few minutes." env DEMO_PORT="$port" deploy/demo || failed
+  fine "Everything in it is made up"
+  step 4 "Ready"
+  sed 's/^/  /' "$log"
+  show "http://localhost:$port" || true
+  say "" "To delete it, with everything in it: deploy/demo remove" "To set up your own copy: run this again."
+}
+
+# The name, without anything around it: "https://Paid.Example.com/" is paid.example.com.
+web_name() {
+  say "You need a name that you own, such as paid.yourshop.com, and a computer that stays on." \
+    "Where you manage the name, point it at this computer's public address first."
+  while true; do
+    ask "What is the name?"
+    name=$(printf '%s' "$answer" | LC_ALL=C tr '[:upper:]' '[:lower:]' | sed -E 's#^https?://##; s#/.*$##')
+    [[ $name =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ && ! $name =~ ^[0-9.]+$ ]] && break
+    say "A name looks like paid.yourshop.com. It has a dot, and no spaces."
+  done
+  local leads
+  case $(kind) in
+    mac) leads=$(dscacheutil -q host -a name "$name" 2>/dev/null | sed -n 's/^ip_address: //p' | head -1) ;;
+    *) leads=$(getent hosts "$name" 2>/dev/null | awk 'NR == 1 { print $1 }') || true ;;
+  esac
+  if [ -n "$leads" ]; then
+    fine "$name leads to $leads"
+    say "That must be the public address of this computer."
+    yes_to "Is it?" || stop "Point the name at this computer first, then run this again." "A change can take an hour to be seen everywhere. Nothing was changed."
+  else
+    wrong "$name doesn't lead anywhere yet."
+    say "Without that there is no certificate, and nobody can open it. A change can take an hour."
+    yes_to "Go on anyway?" n || stop "Nothing was changed." "Run this again when the name leads here."
+  fi
+}
+
+internet() {
+  front=
+  web_name
+  local http=${HTTP_PORT:-80} https=${HTTPS_PORT:-443} # the names that compose.yaml uses
+  if in_use "$https"; then
+    wrong "Another program on this computer already answers on port $https."
+    say "That is often a web server of your own, such as nginx." "If so, it must do HTTPS and pass everything on to Really Paid."
+    yes_to "Is that how you want it?" n || stop "Stop that program first, then run this again." "Nothing was changed."
+    front=--own-front
+  elif in_use "$http"; then
+    stop "Another program on this computer already answers on port $http." "The certificate needs that port. Stop that program, then run this again. Nothing was changed."
+  else
+    fine "Ports $http and $https are free here"
+    say "They must also be open in your server's or router's firewall."
+  fi
+  address=https://$name
+}
+
+# Nobody has become the owner yet. The page for that then opens, and doesn't lead to the sign-in.
+unclaimed() {
+  local to
+  to=$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$(value_of PORT deploy/.env)/setup" 2>/dev/null) || return 1
+  [ "$to" = 200 ]
+}
+
+ready() {
+  local at code
+  at=$(value_of APP_URL deploy/.env)
+  code=$(value_of SETUP_CODE deploy/.env)
+  step 4 "Ready"
+  if grep -q "there is no certificate" "$log"; then
+    wrong "It runs, but its certificate hasn't come yet, so nobody can open it."
+    say "Check that $at leads to this computer, and that its ports 80 and 443 can be" \
+      "reached from the internet. It keeps trying by itself."
+  else
+    fine "Really Paid runs at $at"
+  fi
+  if [ -n "$1" ] || unclaimed; then
+    # After the "#" nothing is sent to a server or kept in its log. The page takes it out again.
+    say "" "Open this to become its owner. It works once:" "" "$bold$at/setup#code=$code$plain"
+    grep -q "there is no certificate" "$log" || show "$at/setup#code=$code" || true
+  else
+    grep -q "there is no certificate" "$log" || show "$at" || true
+  fi
+  if [ -n "$front" ]; then
+    say "" "Your own web server must pass everything on to http://127.0.0.1:$(value_of PORT deploy/.env)" "See docs/operations.md."
+  fi
+  say "" "${bold}Keep a second copy of deploy/.env somewhere safe.$plain" \
+    "It holds this copy's secrets. Without it, a backup can't open your saved keys." \
+    "" "Later:  deploy/backup saves everything. deploy/update brings a new version."
+}
+
+own_copy() {
+  step 3 "Setting it up"
+  work "Building and starting it. The first time takes a few minutes." \
+    env PORT="$port" deploy/start ${address:+"$address"} ${front:+"$front"} || failed
+  fine "The database and the program run"
+  ready "$1"
+}
+
+there_is_one() {
+  local at
+  at=$(value_of APP_URL deploy/.env)
+  step 2 "There is a copy here already"
+  say "It is at $at" ""
+  option 1 "Start it and open it" "Nothing in it changes. This is also right after a restart."
+  option 2 "Give it a name on the internet" "It moves there with everything in it."
+  option 3 "Make a made-up shop beside it" "To look around in. It can't touch your copy."
+  choose 3 1
+  address='' front='' port=$(value_of PORT deploy/.env)
+  case $answer in
+    2)
+      [[ $at == http://* ]] || stop "It has one already: $at" "To change it, see docs/operations.md."
+      internet
+      ;;
+    3) made_up_shop && return ;;
+  esac
+  own_copy ""
+}
+
+main() {
+  cd "$(dirname "${BASH_SOURCE[0]}")"
+  [ -x deploy/start ] || stop "This must stay in the folder of Really Paid." "Download the whole folder, then run it there."
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+  printf '\n%sReally Paid%s\nSee which orders are really paid.\n\n' "$bold" "$plain"
+  say "This sets it up, one question at a time. Most of it is waiting for downloads." \
+    "It never moves money. Press Ctrl C to stop at any time."
+
+  step 1 "Checking this computer"
+  check_computer
+
+  if [ -e deploy/.env ]; then
+    there_is_one
+    printf '\n'
+    return
+  fi
+  step 2 "What would you like?"
+  option 1 "Look around in a made-up shop" "Nothing to fill in, and gone with one command."
+  option 2 "My own copy, on this computer" "Bank statements and pasted orders work. Only this computer can open it."
+  option 3 "My own copy, on the internet" "For staff and payment companies too. Needs a web name, and a server that stays on."
+  choose 3 1
+  address='' front='' port=$(free_port 3000)
+  case $answer in
+    1) made_up_shop ;;
+    2)
+      [ "$port" = 3000 ] || say "Another program uses port 3000, so this one gets $port."
+      own_copy new
+      ;;
+    3)
+      internet
+      say "" "It will run at ${bold}$address$plain"
+      say "The name becomes public in the lists of certificates that browsers check."
+      yes_to "Set it up now?" || stop "Nothing was changed."
+      own_copy new
+      ;;
+  esac
+  printf '\n'
+}
+
+main "$@"

@@ -1,0 +1,33 @@
+# Really Paid
+
+> Really Paid is a free, open source, self-hosted app that shows a small business which customer orders are really paid. It checks bank statements, POS and payment company messages against orders, counts the same money once, and asks a person when it is not sure. It is made for Nigerian businesses first, and it can never move money.
+
+Use it to confirm bank transfers, spot payments that are only claimed, match payments to orders, and see who still owes. In accounting words it does payment reconciliation: webhook intake, bank statement import, removing duplicates, order matching, part payments, refunds and payouts.
+
+- Payments from: bank statements (Excel, CSV), bank alerts by email, Moniepoint POS, Paystack, Flutterwave, Monnify, Nomba, Squad, OPay Checkout, Kuda Business, or any tool that can call a web address
+- Orders from: typing, pasted chats, PDF, photos, WhatsApp, WooCommerce, email, or any shop or form that can call a web address
+- Approved orders go to: Excel, Google Sheets, Zoho Books
+- AI is optional: OpenAI, Google, DeepSeek or Anthropic, with the owner's own key. It reads messages only, and never sees payments
+- Built with: TypeScript, Next.js, React, PostgreSQL, Docker
+- Licence: Apache 2.0
+
+Connections marked Beta in the README pass the shared tests but have not been tried with a live account.
+
+## Use it
+
+- [README](https://github.com/ikechukwuifeanyi/really-paid/blob/main/README.md): what it does, what it connects to, and how to try it
+- [Your first day](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/guide.md): from nothing to one paid order, with pictures
+- [Operations](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/operations.md): install, back up, update and go back
+
+## Understand it
+
+- [Product](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/product.md): who it is for, and what it must do
+- [Architecture](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/architecture.md): the parts, and the rules between them
+- [Data](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/data.md): how payments are joined, matched and kept
+- [Security](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/security.md): what is protected, and how it is tested
+
+## Build on it
+
+- [Connections](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/connections.md): the contract for adding a bank, POS or shop
+- [Contributing](https://github.com/ikechukwuifeanyi/really-paid/blob/main/CONTRIBUTING.md): how to run the checks and send a change
+- [Testing](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/testing.md): what each kind of test proves

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Put a backup in the place of what this copy holds now. What it holds now is kept beside it.
+#   deploy/restore                          lists the backups
+#   deploy/restore backups/<name>.dump      asks first
+source "$(dirname "$0")/common"
+
+if [ $# -eq 0 ]; then
+  ls -1 backups/*.dump 2>/dev/null || stop "There are no backups in deploy/backups."
+  exit 0
+fi
+need_copy
+file=$1
+[ -f "$file" ] || file=${1#deploy/}
+[ -f "$file" ] || stop "There is no file $1. Run deploy/restore alone to see what there is."
+is_whole "$file" || stop "That file is not a whole backup. Nothing was changed."
+
+echo "This copy will hold only what it held when $file was made."
+echo "Payments that arrived later must be sent again: upload the statement for those days."
+echo "People, sign-ins, links and keys go back too. Afterwards, turn off again whoever was turned off since."
+if [ "${2:-}" != "--yes" ]; then
+  read -r -p "Type yes to go on: " answer || answer=
+  [ "$answer" = yes ] || stop "Nothing was changed."
+fi
+
+aside=really_paid_until_$(date -u +%Y%m%d_%H%M%S)
+undo() {
+  sql postgres "DROP DATABASE IF EXISTS really_paid_restored WITH (FORCE)" || true
+  bring_up || true
+  stop "The backup could not be restored. This copy has what it had before."
+}
+trap undo INT TERM HUP # stopped by hand, or the window was closed
+docker compose stop app backups >/dev/null 2>&1
+sql postgres "DROP DATABASE IF EXISTS really_paid_restored WITH (FORCE)" || undo
+sql postgres "CREATE DATABASE really_paid_restored OWNER rp_owner" || undo
+docker compose exec -T postgres pg_restore -U postgres -d really_paid_restored \
+  --exit-on-error --single-transaction <"$file" || undo
+# Both names change, or neither.
+sql postgres "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'really_paid'" >/dev/null || undo
+trap - INT TERM HUP # from here on, "what it had before" would no longer be true
+docker compose exec -T postgres psql -qX -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+  -c "ALTER DATABASE really_paid RENAME TO $aside" \
+  -c "ALTER DATABASE really_paid_restored RENAME TO really_paid" || undo
+bring_up || stop "The backup is restored, but the app didn't start. This shows why: docker compose --project-directory deploy logs"
+echo "Restored. What was here before is kept in the database $aside."

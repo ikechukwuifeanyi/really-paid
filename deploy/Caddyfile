@@ -1,0 +1,20 @@
+# HTTPS in front of the copy. Caddy gets the certificate for the address and renews it by itself.
+# deploy/start turns this on for an https:// address. See docs/operations.md.
+{
+	admin off
+	persist_config off
+	skip_install_trust
+}
+
+{$APP_URL} {
+	# Browsers that have been here once won't use http:// again, for 30 days.
+	header Strict-Transport-Security max-age=2592000
+	# A statement may have 10 MB. The program checks that itself, and says it in words.
+	request_body {
+		max_size 11MB
+	}
+	reverse_proxy app:3000 {
+		# Replaces whatever the caller wrote, so nobody can pretend to be someone else.
+		header_up X-Real-IP {remote_host}
+	}
+}

@@ -1,0 +1,30 @@
+# Local databases only, reachable from this computer alone. The passwords are not secrets.
+name: really-paid
+services:
+  postgres:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    environment:
+      POSTGRES_PASSWORD: local-only
+    ports: ["127.0.0.1:${REALLY_PAID_PG_PORT:-5440}:5432"]
+    volumes:
+      - ./ops/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres:/var/lib/postgresql
+    healthcheck: &healthy # TCP, because the server that runs init.sql listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rp_owner", "-d", "really_paid"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  # For the tests: the same PostgreSQL, but all of it in memory. Each test file makes and drops a database
+  # of its own, and on a disk the other tests wait each time until everything is safely written.
+  tests:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    command: postgres -c fsync=off -c max_wal_size=256MB
+    environment:
+      POSTGRES_PASSWORD: local-only
+    ports: ["127.0.0.1:${REALLY_PAID_TEST_PG_PORT:-5441}:5432"]
+    volumes:
+      - ./ops/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    tmpfs: /var/lib/postgresql
+    healthcheck: *healthy
+volumes:
+  postgres:

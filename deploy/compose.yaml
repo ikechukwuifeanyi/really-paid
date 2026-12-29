@@ -1,0 +1,123 @@
+# One copy of Really Paid, with its own database. deploy/start makes the settings and starts it.
+# Read docs/operations.md first.
+name: really-paid-copy
+
+x-image: &image
+  image: ${REALLY_PAID_IMAGE:-really-paid:local}
+  build: ..
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?Start this with deploy/start}
+    volumes:
+      - ./first-start.sh:/docker-entrypoint-initdb.d/first-start.sh:ro
+      - data:/var/lib/postgresql
+    networks: [inside]
+    healthcheck:
+      # TCP, because the server that runs first-start.sh listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rp_owner", "-d", "really_paid"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  # Prepares the database, then stops. Only this and the backups are ever given the owner's login.
+  prepare:
+    <<: *image
+    command: ["node", "src/db/cli.ts"]
+    environment:
+      DATABASE_OWNER_URL: postgresql://rp_owner:${OWNER_PASSWORD}@postgres:5432/really_paid
+      DATABASE_URL: &app-login postgresql://rp_app:${APP_PASSWORD}@postgres:5432/really_paid
+    networks: [inside]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  app:
+    <<: *image
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      DATABASE_URL: *app-login
+      APP_URL: ${APP_URL}
+      AUTH_SECRET: ${AUTH_SECRET}
+      SETUP_CODE: ${SETUP_CODE}
+      MASTER_KEY: ${MASTER_KEY}
+      CLIENT_ADDRESS_HEADER: ${CLIENT_ADDRESS_HEADER:-}
+    # This computer only. Everyone else comes through https, or through a front of the owner's own.
+    ports: ["127.0.0.1:${PORT:-3000}:3000"]
+    networks: [inside, outside]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  # Makes a backup each night, and when the app asks. It can reach the database, and nothing else.
+  backups:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    entrypoint: ["bash", "/keep-backups.sh"]
+    restart: unless-stopped
+    init: true
+    user: ${FILES_BELONG_TO:-0:0} # deploy/start says who, so that you can open what it saves
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    scale: ${BACKUP_KEEPERS:-1}
+    environment:
+      PGHOST: postgres
+      PGUSER: rp_owner
+      PGPASSWORD: ${OWNER_PASSWORD}
+      PGDATABASE: really_paid
+      EVERY: ${BACKUP_SECONDS:-20}
+    volumes:
+      - ./keep-backups.sh:/keep-backups.sh:ro
+      - ./backups:/backups
+    networks: [inside]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+
+  # Only for an https:// address. It can reach the app, and not the database.
+  https:
+    profiles: [https]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    environment:
+      APP_URL: ${APP_URL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"]
+    networks: [outside]
+    depends_on: [app]
+
+networks:
+  inside:
+    internal: true # the database can't reach, or be reached from, anywhere else
+  outside:
+
+volumes:
+  data:
+  certificates:

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Secrets, known vulnerabilities, licences and workflow mistakes. Needs Docker and the network.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+GITLEAKS=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+OSV=ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+ACTIONLINT=rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+ZIZMOR=ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+LICENCES=0BSD,MIT-0,Apache-2.0,BSD-2-Clause,BSD-3-Clause,CC-BY-4.0,ISC,LGPL-3.0-or-later,MIT,MPL-2.0,Python-2.0
+
+echo "== secrets in every commit"
+history=$(git rev-parse --path-format=absolute --git-common-dir) # elsewhere, in a git worktree
+found=$(docker run --rm -v "$PWD:/repo:ro" -v "$history:$history:ro" "$GITLEAKS" git /repo --no-banner --redact 2>&1) ||
+  { echo "$found"; exit 1; }
+echo "$found"
+# It also succeeds when it could read nothing.
+grep -qE "[1-9][0-9]* commits scanned" <<<"$found" || { echo "No commit was looked at." >&2; exit 1; }
+echo "== known vulnerabilities and licences"
+docker run --rm -v "$PWD:/repo:ro" "$OSV" scan source --licenses="$LICENCES" --lockfile=/repo/pnpm-lock.yaml
+echo "== workflows"
+docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT" -color
+docker run --rm -v "$PWD:/repo:ro" "$ZIZMOR" --offline --persona=pedantic /repo/.github

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Return to the version before the last update. The data stays as it is, with all that came since.
+source "$(dirname "$0")/common"
+need_copy
+
+has_image "$before" || stop "There is no earlier version to go back to."
+docker tag "$before" "$image"
+bring_up || stop "The earlier version didn't start either. Restore the backup from before the update: deploy/restore"
+docker image rm "$before" >/dev/null # only its second name
+echo "This copy runs the earlier version again. Nothing was lost."

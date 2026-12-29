@@ -1,0 +1,46 @@
+{
+  "name": "really-paid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Know which customer orders are really paid. Checks bank transfers, POS and payment companies against your orders. Never moves money.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.29.1",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "migrate": "node src/db/cli.ts",
+    "types": "tsc --noEmit",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "imapflow": "2.15.0",
+    "lucide-react": "1.93.0",
+    "mailauth": "8.2.1",
+    "next": "16.5.2",
+    "nodemailer": "10.6.7",
+    "pg": "8.23.1",
+    "pg-boss": "12.42.1",
+    "postal-mime": "4.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "unpdf": "3.1.0",
+    "uqr": "0.1.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "playwright-core": "1.66.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

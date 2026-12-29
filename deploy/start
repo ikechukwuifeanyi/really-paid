@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Start a copy of Really Paid, or start it again. The first time, it also makes the settings.
+#   deploy/start                             on this computer, at http://localhost:3000
+#   deploy/start https://paid.example.com    on the internet. Also moves a copy that was on this computer
+#   deploy/start https://paid.example.com --own-front    the same, when something else already does HTTPS
+source "$(dirname "$0")/common"
+
+random() { head -c 4096 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c "1-$1"; }
+
+# The settings that follow from the address.
+for_address() {
+  echo "APP_URL=$1"
+  [[ $1 == https://* && $2 != --own-front ]] || return 0
+  local port=${1##*:}
+  [[ $port =~ ^[0-9]+$ ]] || port=443
+  printf '%s\n' "COMPOSE_PROFILES=https" "HTTPS_PORT=$port" "CLIENT_ADDRESS_HEADER=X-Real-IP"
+}
+address=${1:-}
+front=${2:-}
+[ -z "$address" ] ||
+  [[ $address =~ ^(https://[A-Za-z0-9.-]+(:[0-9]+)?|http://(localhost|127\.0\.0\.1)(:[0-9]+)?)$ ]] ||
+  stop "The address must start with https:// and end after the name, such as https://paid.example.com"
+[ -z "$front" ] || [ "$front" = --own-front ] || stop "After the address there can only be --own-front."
+
+new=
+if [ -e "$settings" ]; then
+  now=$(value_of APP_URL)
+  if [ -n "$address" ] && [ "$address" != "$now" ]; then
+    # Payment companies send to an https:// address, so changing one by accident would lose messages.
+    [[ $now == http://* && $address == https://* ]] ||
+      stop "This copy already has an address. To change it, change APP_URL in deploy/$settings, then run deploy/start alone."
+    umask 077
+    { for_address "$address" "$front"; grep -v '^APP_URL=' "$settings"; } >"$settings.new"
+    mv "$settings.new" "$settings" # whole, or not at all
+    echo "This copy moves from $now to $address."
+  fi
+else
+  address=${address:-http://localhost:${PORT:-3000}}
+  # New secrets can't open an old database, and would make every saved key useless.
+  if docker volume inspect "${project}_data" >/dev/null 2>&1; then
+    stop "This computer already holds a copy's data, but deploy/$settings is missing. Put that file back from where you keep it, then try again. Nothing was changed."
+  fi
+  umask 077 # only you can read it
+  made=$(for_address "$address" "$front")
+  printf '%s\n' \
+    "# The settings of this copy. Whoever has this file can open everything in it." \
+    "# Keep a second one somewhere safe, away from your backups. Never send it to anyone." \
+    "$made" \
+    "PORT=${PORT:-3000}" \
+    "SETUP_CODE=$(random 24)" \
+    "OWNER_PASSWORD=$(random 40)" \
+    "APP_PASSWORD=$(random 40)" \
+    "AUTH_SECRET=$(random 48)" \
+    "MASTER_KEY=$(random 48)" >"$settings.new"
+  mv "$settings.new" "$settings" # whole, or not at all
+  new=yes
+fi
+
+# Only when there is none: a new version comes with deploy/update, which can be undone.
+if ! has_image "$image"; then
+  echo "Building it. The first time takes a few minutes."
+  docker compose build --quiet app
+fi
+echo "Starting it."
+bring_up ||
+  stop "It didn't start. If it says that a port is in use, another program does HTTPS here: see docs/operations.md.
+This shows more: docker compose --project-directory deploy logs"
+
+address=$(value_of APP_URL)
+ready="Really Paid is ready:"
+if [ "$(value_of COMPOSE_PROFILES)" = https ]; then
+  name=${address#https://}
+  name=${name%:*}
+  certificate=
+  for ((i = 0; i < ${CERTIFICATE_SECONDS:-60}; i++)); do
+    certificate=$(docker compose exec -T https find /data/caddy/certificates -iname "$name.crt" 2>/dev/null || true)
+    [ -z "$certificate" ] || break
+    sleep 1
+  done
+  if [ -z "$certificate" ]; then
+    ready="Its address, once that is right:"
+    echo
+    echo "It runs, but there is no certificate for $name yet, so nobody can open it. Check that:"
+    echo "  - the name $name leads to this computer"
+    echo "  - ports 80 and 443 of this computer can be reached from the internet"
+    echo "It keeps trying by itself. This shows why: docker compose --project-directory deploy logs https"
+  fi
+fi
+
+echo
+echo "$ready $address"
+if [ -n "$new" ]; then
+  echo "Your setup code:      $(value_of SETUP_CODE)"
+  echo
+  echo "Open the address and type the code. You will be the owner."
+  echo "Then keep a second deploy/$settings somewhere safe. Without it, saved keys can't be opened."
+fi

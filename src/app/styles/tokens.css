@@ -1,0 +1,69 @@
+/* Colours, shapes and movement, and what each is for: docs/experience.md#look */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1b2b20, #eff5ea);
+  --soft: light-dark(#55644f, #afbfa8);
+  --canvas: light-dark(#f5f8f0, #10190f);
+  --panel: light-dark(#ffffff, #182318);
+  --well: light-dark(#e9f0e1, #233123);
+  --line: light-dark(#dde6d3, #2e3f2e);
+  /* Around what can be filled in: just strong enough to be found by weak eyes. */
+  --edge: light-dark(#869480, #687a66);
+  /* Around what a word already explains. */
+  --hair: light-dark(#cbd7c0, #3c503c);
+  --link: light-dark(#2f6a35, #b2dd9c);
+  /* The one main action on a screen, and what is chosen. */
+  --act: light-dark(#a5d48c, #a5d48c);
+  --act-more: light-dark(#91c676, #bfdfa8);
+  --on-act: light-dark(#1b2b20, #142016);
+  --chosen: light-dark(#e2f0d8, #2b442d);
+  /* The brand's own surface: always deep. */
+  --deep: light-dark(#2c4f34, #2c4f34);
+  --on-deep: #ffffff;
+  --on-deep-soft: #cfe0c6;
+  --brand: light-dark(#5b9a5a, #7fbb74);
+  --note: #bfdfa8;
+  /* The second part of a sign, and one that is not there yet. */
+  --lite: light-dark(#a5d48c, #3c6b41);
+  --pale: light-dark(#d3e5c4, #3a5131);
+  /* The lines of our drawings. */
+  --draw: light-dark(#2c4f34, #c4d8b9);
+  /* How sure we are. They mean nothing else. */
+  --confirmed: light-dark(#1f5c33, #a5d48c);
+  --reported: light-dark(#4a7329, #c9d98f);
+  --claimed: light-dark(#586751, #afbfa8);
+  --problem: light-dark(#b0261b, #ff9d92);
+  --confirmed-tint: light-dark(#e2f0d8, #24402a);
+  --reported-tint: light-dark(#eef4df, #313c20);
+  --claimed-tint: light-dark(#e9f0e1, #283528);
+  /* A question for a person. Stronger than the ground, and still ours. */
+  --ask: light-dark(#d3e8c1, #35522f);
+  --problem-tint: light-dark(#fcebe9, #42201f);
+
+  --small: 0.5rem;
+  --round: 0.75rem;
+  --rounder: 1rem;
+  /* What lies on the page has a fine edge and no shadow. Only what floats over it has one, and it is soft. */
+  --rim: light-dark(rgb(27 43 32 / 0.07), rgb(239 245 234 / 0.07));
+  --lift: 0 0 0 1px var(--rim);
+  --float:
+    0 0 0 1px var(--rim), 0 1rem 2.5rem -0.75rem light-dark(rgb(27 43 32 / 0.18), rgb(0 0 0 / 0.5));
+  --quick: 140ms;
+  --calm: 260ms;
+  --slow: 620ms;
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* What someone chose wins over their device. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 1ms;
+    --calm: 1ms;
+    --slow: 1ms;
+  }
+}

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Build the real image, migrate a real database with it, and ask the running app if it is ready.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE=really-paid:smoke
+PROJECT=${COMPOSE_PROJECT_NAME:-really-paid}
+NAME=$PROJECT-smoke
+docker build --quiet --tag "$IMAGE" .
+docker compose up --detach --wait --quiet-pull
+trap 'docker rm --force "$NAME" >/dev/null 2>&1 || true' EXIT
+
+run=(docker run --network "${PROJECT}_default" --read-only --tmpfs /tmp --cap-drop ALL
+  --security-opt no-new-privileges --memory 512m)
+# Its own empty database, so that the browser can set up a new copy.
+docker compose exec -T postgres psql -qU rp_owner -d really_paid \
+  -c "SET client_min_messages = warning" -c "DROP DATABASE IF EXISTS really_paid_smoke WITH (FORCE)" \
+  -c "CREATE DATABASE really_paid_smoke"
+port=${SMOKE_PORT:-3399}
+at=postgres:5432/really_paid_smoke
+app=postgresql://rp_app:local-only@$at
+"${run[@]}" --rm -e "DATABASE_OWNER_URL=postgresql://rp_owner:local-only@$at" -e "DATABASE_URL=$app" \
+  "$IMAGE" node src/db/cli.ts
+"${run[@]}" --detach --name "$NAME" -p "127.0.0.1:$port:3000" -e "DATABASE_URL=$app" \
+  -e "APP_URL=http://localhost:$port" -e AUTH_SECRET=local-only-secret-that-is-long-enough \
+  -e SETUP_CODE=local-only-setup-code -e MASTER_KEY=local-only-master-key-that-is-long-enough "$IMAGE" >/dev/null
+
+# A setting that is missing must end the program, so that its host can tell. Without this, it would
+# stay up and answer everything with an error.
+if said=$("${run[@]}" --rm -e "DATABASE_URL=$app" "$IMAGE" 2>&1) || ! grep -q "APP_URL is not set" <<<"$said"; then
+  echo "a missing setting did not stop the program: $said"
+  exit 1
+fi
+
+address=localhost:$port
+if ! curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors "http://$address/readyz"; then
+  docker logs "$NAME"
+  exit 1
+fi
+curl --silent --fail --output /dev/null "http://$address/favicon.ico" # browsers ask, whatever the page says
+# A stranger must land on a sign-in or set-up page, never on a payment.
+curl --silent --fail --location "http://$address/" | grep -qE "Sign in|Set up Really Paid"
+echo
+# A shop owner's first day, by keyboard alone, on a phone-sized screen. Needs Google Chrome.
+if ! node tests/browser.ts "http://$address"; then
+  docker logs "$NAME"
+  exit 1
+fi
+# Nothing a person typed or a tool sent may reach the log: made-up names, keys and numbers.
+if docker logs "$NAME" 2>&1 | grep -nE "Ada|Musa|ada@example|made-up words|local-only|/in/|0000132612|5,?000|made-up-webhook"; then
+  echo "the log holds something private"
+  exit 1
+fi
+docker stats --no-stream --format 'memory {{.MemUsage}}' "$NAME"
+
+# The commands that owners run a copy with, on the same image. Side by side, each in its own place.
+REALLY_PAID_IMAGE=$IMAGE scripts/smoke-deploy &
+deploy=$!
+REALLY_PAID_IMAGE=$IMAGE scripts/smoke-update &
+update=$!
+REALLY_PAID_IMAGE=$IMAGE scripts/smoke-demo &
+demo=$!
+REALLY_PAID_IMAGE=$IMAGE scripts/smoke-install &
+install=$!
+failed=
+for front in own caddy; do
+  REALLY_PAID_IMAGE=$IMAGE scripts/smoke-https $front || failed=yes
+done
+wait "$deploy" || failed=yes
+wait "$update" || failed=yes
+wait "$demo" || failed=yes
+wait "$install" || failed=yes
+[ -z "$failed" ]

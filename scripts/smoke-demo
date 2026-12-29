@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Start the demo as a visitor would, check that it can't pass for a real shop, then remove it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export REALLY_PAID_IMAGE=${REALLY_PAID_IMAGE:-really-paid:smoke}
+export DEMO_PROJECT_NAME=really-paid-demo-smoke
+export DEMO_PORT=${DEMO_SMOKE_PORT:-3390}
+folder=$(mktemp -d)
+mkdir "$folder/deploy"
+cp deploy/{common,compose.yaml,demo,first-start.sh,keep-backups.sh,start} "$folder/deploy"
+wrong() {
+  echo "smoke-demo: $1"
+  exit 1
+}
+clean() {
+  "$folder/deploy/demo" remove >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap clean EXIT
+
+"$folder/deploy/demo" >"$folder/said" || wrong "the demo didn't start: $(cat "$folder/said")"
+grep -q "^Password: " "$folder/said" || wrong "it gave no password"
+address=http://localhost:$DEMO_PORT
+curl --silent --fail --location "$address/sign-in" | grep -q "Nothing here is real" || wrong "the page doesn't say that it is a demo"
+if "$folder/deploy/demo" >"$folder/again" 2>&1; then wrong "it started a second time, over the first"; fi
+grep -q "There is a demo already" "$folder/again" || wrong "it didn't say that there is a demo already"
+
+# A copy that somebody uses can't be filled.
+if docker exec "$DEMO_PROJECT_NAME-app-1" node src/demo/cli.ts >"$folder/filled" 2>&1; then wrong "it filled a copy that was in use"; fi
+
+"$folder/deploy/demo" remove >/dev/null
+[ -z "$(docker volume ls --quiet --filter "name=^${DEMO_PROJECT_NAME}_")" ] || wrong "it left its data behind"
+[ -z "$(docker ps --all --quiet --filter "name=^$DEMO_PROJECT_NAME-")" ] || wrong "it left a program behind"
+echo "the demo starts, says what it is, refuses a copy in use, and leaves nothing behind"

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Start a second copy, filled with a made-up shop, to look around in. It shares nothing with a real copy.
+#   deploy/demo            starts it, at http://localhost:3001
+#   deploy/demo remove     deletes it, with everything in it
+export COMPOSE_PROJECT_NAME=${DEMO_PROJECT_NAME:-really-paid-demo}
+export REALLY_PAID_SETTINGS=.env.demo
+export PORT=${DEMO_PORT:-3001}
+export BACKUP_KEEPERS=0 # everything in it is made up
+source "$(dirname "$0")/common"
+
+if [ "${1:-}" = remove ]; then
+  [ -e "$settings" ] || stop "There is no demo here."
+  docker compose --progress quiet down --volumes
+  rm "$settings"
+  echo "The demo is gone."
+  exit 0
+fi
+[ $# -eq 0 ] || stop "Use deploy/demo, or deploy/demo remove."
+[ ! -e "$settings" ] || stop "There is a demo already, at $(value_of APP_URL). To start again: deploy/demo remove, then deploy/demo."
+
+# One that is not finished is no use: nobody has seen its password. All in it is made up, so it goes.
+whole=
+undo() {
+  [ -z "$whole" ] || return 0
+  trap '' INT TERM HUP
+  [ ! -e "$settings" ] || docker compose --progress quiet down --volumes || true
+  rm -f "$settings" "$settings.new"
+}
+trap undo EXIT
+
+./start >/dev/null || stop "The demo didn't start, so it was removed."
+docker compose exec -T app node src/demo/cli.ts || stop "The demo could not be filled, so it was removed."
+whole=yes
+echo
+echo "Write the password down: it isn't shown again. Everything in there is made up."

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Measure how well orders are read, with a live model or by rules alone. Never run by an automatic check.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:-} ${2:-}" in
+  "open rules" | "locked rules" | "open " | "locked ") ;;
+  open\ * | locked\ *)
+    # Asked for here, so that the key is in no file and no list of commands.
+    read -rsp "Key for the test, which is not shown or kept: " AI_TEST_KEY </dev/tty
+    echo >&2
+    export AI_TEST_KEY
+    ;;
+esac
+exec node tests/exam/cli.ts "$@"

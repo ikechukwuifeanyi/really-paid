@@ -1,0 +1,24 @@
+name: Something is broken
+description: The program, a check or the documents do not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out names, phone numbers, account numbers, keys and real messages.
+  - type: textarea
+    id: steps
+    attributes: { label: What you did, and what happened }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What you expected }
+    validations: { required: true }
+  - type: dropdown
+    id: money
+    attributes:
+      label: Did it show money that was wrong, missing or counted twice?
+      options: ["No", "Yes", "Not sure"]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version or commit }

@@ -1,0 +1,519 @@
+/* The frame around every screen: menu, content, and the co-pilot when it is docked. */
+.skip {
+  position: absolute;
+  left: -999rem;
+  z-index: 9;
+}
+.skip:focus {
+  left: 1rem;
+  top: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+  border-radius: var(--small);
+}
+.demo {
+  flex: none;
+  padding: 0.35rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: #1b2b20;
+  background: var(--note);
+}
+/*
+ * The frame is as tall as the window. The bars and the menu stand still, and only the middle scrolls.
+ * On a phone: a bar, the screen, and the menu at the foot, under the thumb.
+ */
+body:has(.app) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+/* What is left of the window beside the co-pilot. Every screen fits itself to this, not to the window. */
+.frame:has(> .app) {
+  container:
+    frame / size; /* its size in letters, so that large text gets the layout of a small screen */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+.app {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.middle {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.middle > main {
+  flex: 1 0 auto;
+}
+main:focus-visible {
+  outline: none;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.logo svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.logo .stands {
+  fill: var(--brand);
+}
+.logo .rises {
+  fill: light-dark(#b3d99a, #d6ebc8);
+}
+.pitch .logo .stands {
+  fill: #ffffff;
+}
+.pitch .logo .rises {
+  fill: var(--note);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.bar > div {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.working {
+  display: none;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 1rem;
+  font-size: 0.9rem;
+  color: var(--soft);
+  border-top: 1px solid var(--line);
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: none;
+}
+.menu {
+  display: none;
+}
+.menu nav,
+.tabs {
+  display: flex;
+}
+.menu nav a,
+.tabs > a,
+.tabs > button {
+  color: var(--soft);
+  text-decoration: none;
+  font-weight: 600;
+}
+.count {
+  min-width: 1.5em;
+  padding: 0 0.4em;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  font-weight: 650;
+  color: light-dark(#ffffff, #142016);
+  background: light-dark(#2c4f34, #a5d48c);
+  border-radius: 1em;
+}
+.tabs {
+  flex-wrap: wrap;
+  padding: 0.25rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.tabs > a,
+.tabs > button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-height: 3.25rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.75rem;
+  background: none;
+  border: 0;
+  border-radius: var(--small);
+}
+.tabs .count {
+  position: absolute;
+  top: 0.1rem;
+  left: calc(50% + 0.35rem);
+  font-size: 0.68rem;
+}
+.menu nav a[aria-current],
+.tabs > a[aria-current] {
+  color: var(--ink);
+}
+.tabs > a[aria-current] svg {
+  color: var(--link);
+  stroke-width: 2.4;
+}
+main {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+}
+/* A new screen settles into its place. The frame around it never moves. */
+main > * {
+  animation: settle var(--calm) var(--out) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+/* On the smallest phones the words matter more than the plus beside them, and all of it stays on one line. */
+@container frame (max-width: 24rem) {
+  .bar {
+    gap: 0.5rem;
+    padding-inline: 0.85rem;
+  }
+  .bar button {
+    padding-inline: 0.8rem;
+  }
+  .bar button.main svg {
+    display: none;
+  }
+}
+
+/* On a wide screen: the menu at the side, and the footer stands still too. */
+@container frame (min-width: 60rem) {
+  .app {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    grid-template-rows: 4rem minmax(0, 1fr);
+  }
+  .tabs,
+  .bar > .logo {
+    display: none;
+  }
+  .bar {
+    grid-area: 1 / 2;
+    padding: 0 2.25rem;
+  }
+  .middle {
+    grid-area: 2 / 2;
+    overflow: hidden;
+  }
+  .middle > main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .foot {
+    flex: none;
+    flex-wrap: nowrap;
+    height: 3rem;
+    padding: 0 2.25rem;
+    background: var(--panel);
+  }
+  .foot nav {
+    flex: none;
+  }
+  .working {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .working a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .working span {
+    color: var(--ink);
+  }
+  .menu {
+    grid-area: 1 / 1 / -1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 0;
+    padding: 0 0.9rem 0.6rem;
+    overflow-y: auto;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  .menu > .logo {
+    flex: none;
+    height: 4rem;
+    margin-bottom: -0.5rem;
+    padding: 0 0.5rem;
+  }
+  .out {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--line);
+  }
+  .out .me {
+    flex: 1;
+    min-width: 0;
+  }
+  .menu nav {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .menu nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--round);
+    transition: background-color var(--quick);
+  }
+  .menu nav a .count {
+    margin-left: auto;
+  }
+  .menu nav a[aria-current] {
+    background: var(--chosen);
+  }
+  .menu nav a:focus-visible {
+    outline-offset: -2px;
+    border-radius: var(--round);
+  }
+  .menu nav hr {
+    width: calc(100% - 1.5rem);
+    margin: 0.6rem auto;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  main {
+    /* As wide as the space, so that its scroll bar stands at the edge. What is in it is not. */
+    max-width: none;
+    padding: 2rem max(2.25rem, calc((100% - 62rem) / 2)) 3rem;
+  }
+  .door main {
+    padding: 2.25rem;
+  }
+}
+@media (hover: hover) {
+  .menu nav a:hover {
+    background: var(--well);
+  }
+  .foot a:hover,
+  .working a:hover {
+    text-decoration: underline;
+  }
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem;
+}
+.me > div:not(.face) {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.3;
+}
+.face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5em;
+  height: 2.5em;
+  font-weight: 650;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--chosen);
+  border-radius: 50%;
+}
+
+/* Too low for bars that stand still, as with very large text: then all of it scrolls. */
+@container frame (max-height: 30rem) {
+  .app {
+    flex: none;
+    grid-template-rows: auto auto auto;
+  }
+  .middle,
+  .middle > main {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Before signing in: what it does on one side, one form on the other. */
+.door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  align-content: start;
+}
+.door > .pitch {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+  padding: 1.25rem 1.25rem 1.5rem;
+  color: var(--on-deep);
+  background: var(--deep);
+  overflow: hidden;
+}
+.pitch .logo {
+  color: var(--on-deep);
+}
+.pitch p {
+  color: var(--on-deep-soft);
+}
+.pitch .big {
+  font-size: clamp(1.4rem, 1rem + 2.4vw, 2.9rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--on-deep);
+  text-wrap: balance;
+}
+.pitch .big + p {
+  margin-top: 0.75rem;
+}
+.door .stack > button.main {
+  width: 100%;
+}
+.door main {
+  max-width: 28rem;
+  display: grid;
+  gap: 1.25rem;
+  align-content: center;
+}
+@media (min-width: 60rem) {
+  .door {
+    grid-template-columns: 1.1fr 1fr;
+    align-content: stretch;
+  }
+  .door > .pitch {
+    align-content: space-between;
+    padding: 2.5rem 3rem;
+  }
+}
+
+/* What the product does, as the slip it would print. */
+.slip {
+  display: none;
+}
+@media (min-width: 60rem) and (min-height: 38rem) {
+  .slip {
+    display: grid;
+    width: min(100%, 23rem);
+    padding: 1.4rem 1.5rem 2.1rem;
+    color: #1b2b20;
+    background: #ffffff;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 1rem
+      0.5rem repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - 0.5rem + 1px) no-repeat;
+  }
+}
+.slip p {
+  color: inherit;
+}
+.slip > :first-child {
+  padding-bottom: 0.8rem;
+  font-weight: 650;
+}
+.slip .line {
+  padding: 0.6rem 0;
+  border-top: 1px dashed #c3d2b8;
+}
+.slip .total {
+  padding-top: 0.8rem;
+  font-weight: 650;
+  border-top: 3px double #1b2b20;
+}
+.slip .total span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.slip .coin {
+  color-scheme: light;
+}
+
+/* A copy that was just set up, as a page of a ledger. */
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.8rem 0;
+}
+.facts > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.facts dd {
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
+  font-weight: 400;
+  text-align: left;
+  color: var(--soft);
+}
+.facts dd strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 24rem) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.keep {
+  display: grid;
+  gap: 0.35rem;
+}
+.keep h2 {
+  font-size: 1.05rem;
+}

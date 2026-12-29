@@ -1,0 +1,5 @@
+# A new release must be a week old, so a poisoned one is usually found before it reaches us.
+minimumReleaseAge: 10080
+# No package may run its own code while it is being installed.
+strictDepBuilds: false
+savePrefix: ""

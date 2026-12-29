@@ -1,0 +1,36 @@
+# What the commands in this folder share. Not a command itself.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+settings=${REALLY_PAID_SETTINGS:-.env}
+export COMPOSE_ENV_FILES=$settings # the same file for every "docker compose" here
+image=${REALLY_PAID_IMAGE:-really-paid:local}
+before=$image-before
+project=${COMPOSE_PROJECT_NAME:-really-paid-copy}
+
+export FILES_BELONG_TO=${FILES_BELONG_TO:-$(id -u):$(id -g)}
+
+stop() {
+  echo "$1" >&2
+  exit 1
+}
+value_of() { sed -n "s/^$1=//p" "$settings"; }
+has_image() { docker image inspect "$1" >/dev/null 2>&1; }
+
+docker compose version >/dev/null 2>&1 ||
+  stop "Install Docker first: https://docs.docker.com/get-started/get-docker/"
+docker info >/dev/null 2>&1 || stop "Docker is installed, but it isn't running. Start it, then try again."
+
+need_copy() {
+  [ -e "$settings" ] || stop "There is no copy here yet. Make one with deploy/start."
+  docker compose exec -T postgres true 2>/dev/null || stop "This copy isn't running. Start it with deploy/start first."
+}
+# Prepares the database, starts the app, and waits until it says that it is ready.
+bring_up() {
+  (umask 077 && mkdir -p backups) # made here, or Docker would make it as another user
+  docker compose --progress quiet up --detach --wait --wait-timeout "${MOST_SECONDS:-180}" --no-build --quiet-pull
+}
+# One statement as the database's own superuser, in the database given first.
+sql() { docker compose exec -T postgres psql -qtAX -v ON_ERROR_STOP=1 -U postgres -d "$1" -c "$2"; }
+# Reads every byte of a backup, not only its beginning.
+is_whole() { docker compose exec -T postgres pg_restore --file=/dev/null <"$1" 2>/dev/null; }

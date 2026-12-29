@@ -1,0 +1,21 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+test-results/
+.DS_Store
+
+# Settings and secrets
+.env
+.env.*
+!.env.example
+/deploy/backups/
+
+# Real orders, statements and alerts never enter the repository
+/var/
+/private/
+*.xlsx
+*.xls
+*.pdf
+*.eml
