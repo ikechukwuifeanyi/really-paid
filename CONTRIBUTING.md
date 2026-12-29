@@ -47,8 +47,5 @@ Follow [connections](docs/connections.md#add-one). You write made-up samples, an
 
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-## Use of AI tools
-You can use them. You are responsible for all of it, so understand, test and be able to explain every line you send.
-
-- Write your commit messages, your pull request description and your comments yourself, in your own words. Don't let an AI agent write or post them for you.
-- Never name an AI tool as an author, a co-author or the one who signed off.
+## Using AI tools
+AI tools are welcome. Whoever merges a change should be able to understand it, so keep it clear and describe it in your own words, including the commit messages. The work is yours, so it carries your name rather than the tool's.
