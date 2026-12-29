@@ -19,7 +19,7 @@ GitHub runs the same three on every pull request. If port 5440 or 5441 is taken,
 1. For anything larger than a small fix, open an issue first. The [roadmap](ROADMAP.md) shows what is planned.
 2. Create a branch, and keep the change small enough to review in one sitting.
 3. Add a test that fails without your change.
-4. Sign off each commit with `git commit -s`, under the [Developer Certificate of Origin](https://developercertificate.org/).
+4. Sign off each commit with `git commit -s`, under the [Developer Certificate of Origin](https://developercertificate.org/). You may use AI tools, but you sign for the work, so never name one as an author. A check looks for both.
 5. Open a pull request and fill in the template.
 
 Before you add a package, say who publishes it, its licence, and why it is needed.
