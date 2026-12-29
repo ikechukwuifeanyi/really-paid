@@ -15,19 +15,19 @@ Connections marked Beta in the README pass the shared tests but have not been tr
 
 ## Use it
 
-- [README](https://github.com/ikechukwuifeanyi/really-paid/blob/main/README.md): what it does, what it connects to, and how to try it
-- [Your first day](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/guide.md): from nothing to one paid order, with pictures
-- [Operations](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/operations.md): install, back up, update and go back
+- [README](https://github.com/reallypaid/really-paid/blob/main/README.md): what it does, what it connects to, and how to try it
+- [Your first day](https://github.com/reallypaid/really-paid/blob/main/docs/guide.md): from nothing to one paid order, with pictures
+- [Operations](https://github.com/reallypaid/really-paid/blob/main/docs/operations.md): install, back up, update and go back
 
 ## Understand it
 
-- [Product](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/product.md): who it is for, and what it must do
-- [Architecture](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/architecture.md): the parts, and the rules between them
-- [Data](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/data.md): how payments are joined, matched and kept
-- [Security](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/security.md): what is protected, and how it is tested
+- [Product](https://github.com/reallypaid/really-paid/blob/main/docs/product.md): who it is for, and what it must do
+- [Architecture](https://github.com/reallypaid/really-paid/blob/main/docs/architecture.md): the parts, and the rules between them
+- [Data](https://github.com/reallypaid/really-paid/blob/main/docs/data.md): how payments are joined, matched and kept
+- [Security](https://github.com/reallypaid/really-paid/blob/main/docs/security.md): what is protected, and how it is tested
 
 ## Build on it
 
-- [Connections](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/connections.md): the contract for adding a bank, POS or shop
-- [Contributing](https://github.com/ikechukwuifeanyi/really-paid/blob/main/CONTRIBUTING.md): how to run the checks and send a change
-- [Testing](https://github.com/ikechukwuifeanyi/really-paid/blob/main/docs/testing.md): what each kind of test proves
+- [Connections](https://github.com/reallypaid/really-paid/blob/main/docs/connections.md): the contract for adding a bank, POS or shop
+- [Contributing](https://github.com/reallypaid/really-paid/blob/main/CONTRIBUTING.md): how to run the checks and send a change
+- [Testing](https://github.com/reallypaid/really-paid/blob/main/docs/testing.md): what each kind of test proves

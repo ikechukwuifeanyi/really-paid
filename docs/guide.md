@@ -9,7 +9,7 @@ From nothing to one order that is really paid, on your own computer. It takes ab
 You need [Docker](https://docs.docker.com/get-started/get-docker/), open and running, and [Git](https://git-scm.com/downloads). On Windows, type the commands in the Linux window that [WSL](https://learn.microsoft.com/windows/wsl/install) gives you.
 
 ```sh
-git clone https://github.com/ikechukwuifeanyi/really-paid.git
+git clone https://github.com/reallypaid/really-paid.git
 cd really-paid
 bash install
 ```
@@ -119,4 +119,4 @@ It works the same on a phone:
 | A payment looks wrong or doubled | [A payment is wrong](runbooks/wrong-payment.md) |
 | Anything about a word on the screen | **Help**, at the foot of every screen |
 
-Were you stuck somewhere? That is a fault in this page. [Tell us where](https://github.com/ikechukwuifeanyi/really-paid/issues).
+Were you stuck somewhere? That is a fault in this page. [Tell us where](https://github.com/reallypaid/really-paid/issues).

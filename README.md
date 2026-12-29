@@ -8,7 +8,7 @@
 
 Your customer says "I have paid". Really Paid checks your bank, your POS and your payment companies, and shows you if the money truly came.
 
-[![checks](https://github.com/ikechukwuifeanyi/really-paid/actions/workflows/checks.yml/badge.svg)](https://github.com/ikechukwuifeanyi/really-paid/actions/workflows/checks.yml)
+[![checks](https://github.com/reallypaid/really-paid/actions/workflows/checks.yml/badge.svg)](https://github.com/reallypaid/really-paid/actions/workflows/checks.yml)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-1f5c33)](LICENSE)
 
 [Try it](#try-it) · [What it connects to](#what-it-connects-to) · [Common questions](#common-questions) · [Guide](docs/guide.md) · [For developers](#for-developers)
@@ -148,7 +148,7 @@ Bank statements, typed orders, Excel, and the connections for any app, shop or f
 You need [Docker](https://docs.docker.com/get-started/get-docker/) and [Git](https://git-scm.com/downloads). Then type these three lines:
 
 ```bash
-git clone https://github.com/ikechukwuifeanyi/really-paid.git
+git clone https://github.com/reallypaid/really-paid.git
 cd really-paid
 bash install
 ```

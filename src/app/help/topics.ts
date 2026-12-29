@@ -1,7 +1,7 @@
 import type { Action } from "../../auth/permissions.ts";
 
 /** Where this program's own code and documents are. */
-export const SOURCE = "https://github.com/ikechukwuifeanyi/really-paid";
+export const SOURCE = "https://github.com/reallypaid/really-paid";
 
 export type Topic = {
   id: string;
