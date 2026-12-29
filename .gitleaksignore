@@ -1,5 +1,3 @@
-# One finding, in one line of one old commit: a made-up key, "planted" to prove that logs never show keys.
-# The test now makes a new one on each run. A real key is never excused here: replace it at the provider.
-6aac012a72a379cb1fe62118c6047cf29b7e844f:tests/logs.test.ts:generic-api-key:11
 # Not a key of anyone's: the example that RFC 6238 prints, "12345678901234567890", to test that sign-in codes are right.
-492cd02c74f7dd85c292fcbe3eae235552f04774:tests/second-step.test.ts:generic-api-key:39
+# A real key is never excused here: replace it at the provider.
+9638c857b33f08cce68076f9dc9ebbb371a3641f:tests/second-step.test.ts:generic-api-key:39
